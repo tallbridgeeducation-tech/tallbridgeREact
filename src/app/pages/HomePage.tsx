@@ -45,7 +45,7 @@ export default function HomePage() {
             </div>
             <div className="course-body">
               <p>A complete professional training programme that takes you from knowing English to teaching it online with the credentials, confidence, and platform knowledge to get hired globally.</p>
-              <div className="course-meta"><span className="price">$70</span><span className="badge badge-live">Enrolling Now</span></div>
+              <div className="course-meta"><span className="price">$100</span><span className="badge badge-live">Enrolling Now</span></div>
               <button className="btn-start" onClick={() => go("/courses/esl")} style={{ width: "100%" }}>Enroll Now →</button>
             </div>
           </div>
