@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import { db } from "../lib/supabase";
-<img src="/logo.png" />
-/* ── Course content ───────────────────────────────────────── */
+import logo from "../../imports/logo.png";
+
+/* ── Course content ─────────────────────────────────────────── */
 const COURSE = {
   esl: {
     name: "ESL Online Teaching",
@@ -355,7 +356,6 @@ export default function LMSPage() {
   const course = COURSE[courseKey];
 
   const [authLoading, setAuthLoading] = useState(true);
-  const [hasPaid, setHasPaid] = useState(false);
   const [userId, setUserId] = useState("");
   const [userInitials, setUserInitials] = useState("?");
   const [userName, setUserName] = useState("");
@@ -381,7 +381,12 @@ export default function LMSPage() {
         const { data } = await db.from("payments").select("id").eq("user_id", u.id).eq("course", courseKey).maybeSingle();
         paid = !!data;
       } catch { paid = false; }
-      setHasPaid(paid);
+
+      // Hard gate: if not paid, redirect to payment immediately — no LMS shown at all
+      if (!paid) {
+        navigate(`/payment?course=${courseKey}`);
+        return;
+      }
 
       const prog = await loadProgress(u.id, courseKey);
       setCompleted(prog);
@@ -393,7 +398,8 @@ export default function LMSPage() {
 
   const activeModule = course.modules.find(m => m.num === activeModuleNum)!;
   const activeLesson = activeModule?.lessons.find(l => l.id === activeLessonId) || activeModule?.lessons[0];
-  const unlocked = (m: typeof course.modules[0]) => hasPaid || m.free;
+  // All modules are unlocked — payment was verified above before reaching this point
+  const unlocked = (_m: typeof course.modules[0]) => true;
 
   const openLesson = (modNum: number, lessonId: string) => {
     setActiveModuleNum(modNum);
@@ -450,7 +456,7 @@ export default function LMSPage() {
             </svg>
           </button>
           <div className="lms-topbar-logo" onClick={() => navigate("/")} style={{ cursor: "pointer" }}>
-            <img src="/logo.png" alt="Tall Bridge" />
+            <img src={logo} alt="Tall Bridge" />
             <span>Tall Bridge<span className="lms-dot">.</span></span>
           </div>
           <div className="lms-topbar-course">{course.name}</div>
@@ -479,21 +485,18 @@ export default function LMSPage() {
             return (
               <div className="lms-mod-group" key={mod.num}>
                 <div
-                  className={`lms-mod-header${isActiveModule ? " active" : ""}${!modUnlocked ? " locked" : ""}`}
-                  onClick={() => modUnlocked && openLesson(mod.num, mod.lessons[0].id)}
+                  className={`lms-mod-header${isActiveModule ? " active" : ""}`}
+                  onClick={() => openLesson(mod.num, mod.lessons[0].id)}
                 >
                   <div className="lms-mod-header-left">
                     <div className="lms-mod-num">{mod.num}</div>
                     <div className="lms-mod-name">{mod.title}</div>
                   </div>
                   <div className="lms-mod-meta">
-                    {!modUnlocked
-                      ? <span className="lms-lock-icon">🔒</span>
-                      : <span className="lms-mod-count">{modCompleted}/{mod.lessons.length}</span>
-                    }
+                    <span className="lms-mod-count">{modCompleted}/{mod.lessons.length}</span>
                   </div>
                 </div>
-                {modUnlocked && isActiveModule && (
+                {isActiveModule && (
                   <div className="lms-lesson-list">
                     {mod.lessons.map(lesson => {
                       const done = completed.has(lesson.id);
@@ -530,17 +533,6 @@ export default function LMSPage() {
 
         {/* Main content */}
         <main className="lms-main" ref={contentRef}>
-          {!hasPaid && !activeModule.free && (
-            <div className="lms-locked-banner">
-              <div>
-                <strong>This module is locked.</strong> Complete your payment to access all 5 modules.
-              </div>
-              <button onClick={() => navigate("/payment?course=esl")} className="lms-unlock-btn">
-                Unlock for $70 →
-              </button>
-            </div>
-          )}
-
           <div className="lms-content-area">
             <div className="lms-breadcrumb">
               Module {activeModule.num} · {activeModule.title}
@@ -548,24 +540,13 @@ export default function LMSPage() {
             <h1 className="lms-lesson-heading">{activeLesson.title}</h1>
             <div className="lms-lesson-meta">
               <span className="lms-duration-badge">{activeLesson.duration}</span>
-              {activeModule.free && <span className="lms-free-badge">Free preview</span>}
             </div>
 
-            {(!hasPaid && !activeModule.free) ? (
-              <div className="lms-locked-content">
-                <div className="lms-locked-icon">🔒</div>
-                <h3>Module locked</h3>
-                <p>Pay once to unlock all 5 modules, including this lesson and everything in Modules 2–5.</p>
-                <button onClick={() => navigate("/payment?course=esl")} className="btn-auth-submit lime" style={{ maxWidth: 240, margin: "1.5rem auto 0" }}>
-                  Unlock now →
-                </button>
-              </div>
-            ) : (
-              <>
-                <div
-                  className="lms-lesson-content"
-                  dangerouslySetInnerHTML={{ __html: activeLesson.content }}
-                />
+            <>
+              <div
+                className="lms-lesson-content"
+                dangerouslySetInnerHTML={{ __html: activeLesson.content }}
+              />
 
                 <div className="lms-lesson-footer">
                   <button
@@ -614,7 +595,6 @@ export default function LMSPage() {
                   </div>
                 </div>
               </>
-            )}
           </div>
         </main>
       </div>
