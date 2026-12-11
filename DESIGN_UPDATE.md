@@ -20,7 +20,7 @@ The source design's `.html` URLs redirect to the SPA routes and retain relevant 
 
 ## Existing infrastructure
 
-`AuthPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, `PaymentPage.tsx`, `DashboardPage.tsx`, and `lib/supabase.ts` retain their original implementation. New signup/login links use `/auth?mode=signup` and `/auth?mode=login`. Existing course enrolment parameters and checkout behaviour are retained. No database schema, payment amount, credential, backend endpoint, or dependency manifest changes are included.
+`AuthPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, `PaymentPage.tsx` and `DashboardPage.tsx` retain their account/payment logic while localizing displayed copy. `lib/supabase.ts` is unchanged. New signup/login links use `/auth?mode=signup` and `/auth?mode=login`. Existing course enrolment parameters and checkout behaviour are retained. No database schema, payment amount, credential or backend endpoint changes are included. Language regression checks add a development-only test dependency.
 
 The new account preview is intentionally not substituted for the real forms. The new source's sample student records are not mixed into the authenticated dashboard; that dashboard receives surface styling while continuing to show its existing course/account data.
 
@@ -28,7 +28,7 @@ The new account preview is intentionally not substituted for the real forms. The
 
 Tutor fixtures are isolated in `src/app/data/`. Profiles, availability and the US$10 trial fee are illustrative. Confirming a demo trial only stores a record with `status: 'demo'` in localStorage; it never takes payment, reserves live inventory, notifies a tutor or writes to Supabase. Connecting live tutors/lessons to the existing infrastructure is a later integration.
 
-Lizzy remains a scripted assistant. Account and course replies point to the existing real routes; booking replies identify the preview. No model service or training is introduced. The new design's language switching is not part of this first visual integration.
+Lizzy remains a scripted assistant. Account and course replies point to the existing real routes; booking replies identify the preview. No model service or training is introduced. The new design's language switching is integrated as described under Site languages below.
 
 ## Styling
 
@@ -42,8 +42,54 @@ After editing `tallbridge.css`, run `node scripts/scope-legacy-styles.mjs` to re
 ## Validation
 
 - Production build passed with the existing dependency manifest.
-- Original account, recovery, Supabase, payment and dashboard modules verified unchanged.
+- Original account, recovery, payment and dashboard logic retained while localizing displayed text; Supabase client unchanged.
 - DOM interaction checks passed under React StrictMode: menu toggle/close/focus across nine routes, desktop breakpoint reset, Kids keyboard tabs, Business scenarios, tutor filters, profile/demo booking, scripted assistant links, original signup/login validation, unauthenticated payment redirect with course retention, source-design URL redirects and missing tutor state.
 - These DOM checks do not verify pixel layout, video playback or browser-native dialog focus behaviour. Rendered desktop/mobile review remains pending because the available browser could not reach the local development server. No live account, payment transaction or production data was used.
 
 Before merging, review desktop/mobile layouts in the hosting preview and check the original authentication and checkout with the deployment's existing configuration.
+
+## Site languages
+
+The language selector now supports English, Simplified Chinese, Arabic, Spanish,
+German and French. It uses the original `tallbridge-new` translations plus local
+translations for the React account, course, tutor, checkout, privacy and scripted
+Lizzy interfaces. There is no translation service, API key or per-visitor network
+request. Translation catalogs are in `src/app/i18n/locales/`.
+
+`LanguageProvider` sits inside the shared router. A supported `?lang=` wins over
+`localStorage['tall-bridge-language']`; otherwise English is the default. Changing
+language updates the current URL with a router replacement, keeping the pathname,
+other query parameters, hash and history state. It does not reload or remount the
+page. The choice persists when links omit `lang`, on reload, and through browser
+history. If browser storage is blocked, language selection still works in-session.
+Arabic sets `lang="ar"` and `dir="rtl"`; dates and time labels use the chosen locale.
+
+At widths up to 1280px the selector is inside the hamburger menu. Account and
+checkout screens have an equivalent compact language menu. Native language names
+remain readable regardless of the current language. Filters keep their original
+option values, so translating a label never changes the underlying filter.
+
+All React-owned displayed copy and accessibility labels use `useLanguage().t`.
+The translator uses exact catalog entries and `[[X]]` templates; unrecognised copy
+falls back to English. Add new interface copy to all five catalogs together.
+Names, email addresses, visitors' chat messages, prices, time-zone identifiers and
+English vocabulary being taught are preserved. External payment/OAuth screens,
+video/audio speech and separate sites are outside this frontend's translation
+boundary. New backend error messages need catalog entries if displayed verbatim.
+The old `/privacy.html` link redirects to the translated privacy notice, preserving
+its search and hash. The policy wording is retained.
+
+Lizzy remains scripted. Her greeting, interface, existing and new replies, reply
+links and word-of-the-day definitions/examples follow the selected language. Topic
+matching accepts common greetings, account, payment, support, course, tutor, kids
+and booking terms in the supported languages. This does not introduce a generative
+chat service or promise unrestricted multilingual conversation.
+
+Validation: `pnpm run test:language` runs offline React StrictMode/DOM checks with
+mocked accounts and telemetry. It covers dictionary/template consistency, rendered
+copy coverage, language switching on public/account/checkout routes, direction,
+retained page/form/chat state, filters, navigation, stored preferences, menu and
+Escape interactions, and translated dynamic replies. `pnpm run build` checks the
+production bundle. DOM checks do not establish pixel layout or native modal focus;
+a real desktop/mobile visual review is still required before release. The only
+new dependency is the development-only DOM test runner `jsdom`.

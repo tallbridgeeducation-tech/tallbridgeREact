@@ -152,7 +152,7 @@ body { margin: 0; }
   background: currentColor;
   transform: translateY(-50%);
 }
-@media (max-width: 1060px) {
+@media (max-width: 1280px) {
   :where(.tb-design) .header:has(.menu-toggle) { flex-wrap: wrap; gap: 8px 12px; padding-block: 8px; }
   :where(.tb-design) .header .menu-toggle {
     display: inline-flex;
@@ -263,9 +263,24 @@ body { margin: 0; }
 
 :where(.tb-design) .site-language { display: inline-grid; gap: 4px; font: 650 .875rem system-ui, sans-serif; }
 :where(.tb-design) .site-language select { width: 100%; min-height: 42px; border: 1px solid #b6a6be; border-radius: 8px; background-color: #fff; color: #302139; padding-inline: 8px; font: inherit; padding-inline-end: var(--select-arrow-space, 12px); }
+:where(.tb-design) .nav-actions .site-language { min-width: 112px; max-width: 100%; }
+.account-language-menu { position: relative; z-index: 40; display: flex; justify-content: flex-end; padding: 8px 16px; background: #fdfde9; }
+.account-language-menu .language-menu-toggle { display: none; }
+.account-language-menu .language-menu-panel { min-width: 145px; }
+.account-language-menu .site-language { width: 100%; }
+@media (max-width: 1280px) {
+  :where(.tb-design) .nav-actions .site-language { width: auto; }
+  .account-language-menu { flex-wrap: wrap; }
+  .account-language-menu .language-menu-toggle { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 12px; border: 1px solid #b6a6be; border-radius: 8px; background: white; color: #302139; font: 650 .94rem system-ui, sans-serif; }
+  .account-language-menu .language-menu-panel { display: none; flex-basis: 100%; padding-block: 12px 4px; }
+  .account-language-menu .language-menu-panel[data-open="true"] { display: block; }
+}
+html[dir="rtl"] .tb-design .lizzy-dialog { text-align: start; }
+html[dir="rtl"] .tb-design .footer-content { padding-right: 0; padding-inline-end: 76px; }
+@media (max-width: 760px) { html[dir="rtl"] .tb-design .footer-content { padding-inline-end: 0; } }
 :where(.tb-design) .site-footer .site-language { margin-top: 8px; }
-@media (min-width: 1061px) { :where(.tb-design) .site-menu .site-language span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
-:where(.tb-design) [dir="rtl"] .profile-info section, :where(.tb-design) [dir="rtl"] .skill-copy, :where(.tb-design) [dir="rtl"] .biz-scene { text-align: start; }
+@media (min-width: 1281px) { :where(.tb-design) .site-menu .site-language span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+html[dir="rtl"] :where(.tb-design) .profile-info section, html[dir="rtl"] :where(.tb-design) .skill-copy, html[dir="rtl"] :where(.tb-design) .biz-scene { text-align: start; }
 :where(.tb-design) .skill-copy ul, :where(.tb-design) .biz-outcomes ul, :where(.tb-design) .biz-coaching ol, :where(.tb-design) .lesson-list { padding-inline-start: 1.3em; }
 
 @media (forced-colors: none) {
@@ -277,7 +292,7 @@ body { margin: 0; }
     background-size: 11px 8px;
     background-position: right 12px center;
   }
-  :where(.tb-design) [dir="rtl"] select:not([multiple]):not([size]), :where(.tb-design) [dir="rtl"] select[size="1"] {
+  html[dir="rtl"] :where(.tb-design) select:not([multiple]):not([size]), html[dir="rtl"] :where(.tb-design) select[size="1"] {
     background-position: left 12px center;
   }
 }
@@ -701,3 +716,10 @@ body { margin: 0; }
   :where(.tb-design) .lizzy-log { height: min(240px, 40dvh); }
 }
 
+
+/* Leave room for longer translated navigation labels before the menu collapses. */
+.tb-design .tb-header .nav-group { gap: clamp(10px, 1.2vw, 20px); }
+.tb-design .tb-header { gap: clamp(16px, 2vw, 32px); }
+.privacy-notice { max-width: 900px; line-height: 1.65; }
+.privacy-notice h1 { font-size: clamp(2.4rem, 5vw, 4rem); margin-bottom: 24px; }
+.privacy-notice h2 { margin-top: 28px; }

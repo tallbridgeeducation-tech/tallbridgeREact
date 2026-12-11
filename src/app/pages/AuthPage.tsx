@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { db, COURSES } from "../lib/supabase";
@@ -32,6 +33,7 @@ function getPasswordStrength(val: string) {
 }
 
 export default function AuthPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = (searchParams.get("mode") || "login") as Tab;
@@ -344,23 +346,22 @@ export default function AuthPage() {
           <path d="M170 0 C120 100,60 160,80 270 C100 380,220 420,200 550 C180 680,80 730,100 800 L300 800 L300 0 Z" fill="none" stroke="#721CB8" strokeWidth="1.5" opacity="0.3"/>
         </svg>
         <a className="auth-brand-logo" onClick={() => navigate("/")} style={{ cursor: "pointer" }}>
-          <img src="/logo.png" alt="Tall Bridge Institute" />
+          <img src="/logo.png" alt={t("Tall Bridge Institute")} />
           <div>
-            <div className="auth-brand-logo-text">Tall Bridge<span>.</span></div>
-            <span className="auth-brand-logo-sub">Institute</span>
+            <div className="auth-brand-logo-text">{t("Tall Bridge")}<span>{t(".")}</span></div>
+            <span className="auth-brand-logo-sub">{t("Institute")}</span>
           </div>
         </a>
         <div className="auth-brand-body">
           <div>
-            <h2 className="auth-brand-heading">The bridge to<br />where you <em>need to be.</em></h2>
-            <p className="auth-brand-sub">Join thousands building real skills, real income, and real careers through Tall Bridge.</p>
+            <h2 className="auth-brand-heading">{t("The bridge to")}<br />{t("where you ")}<em>{t("need to be.")}</em></h2>
+            <p className="auth-brand-sub">{t("Join thousands building real skills, real income, and real careers through Tall Bridge.")}</p>
           </div>
           {courseData && (
             <div className="auth-course-context visible">
-              <div className="auth-course-context-label">You&apos;re enrolling in</div>
-              <div className="auth-course-context-name">{courseData.name}</div>
-              <div className="auth-course-context-price">
-                From <strong>{courseData.price}</strong> · {courseData.badge}
+              <div className="auth-course-context-label">{t("You're enrolling in")}</div>
+              <div className="auth-course-context-name">{t(courseData.name)}</div>
+              <div className="auth-course-context-price">{t("From ")}<strong>{t(courseData.price)}</strong>{t(" · ")}{t(courseData.badge)}
               </div>
             </div>
           )}
@@ -369,18 +370,18 @@ export default function AuthPage() {
               "Certificate included with every course",
               "Employment support included",
               "Pay only after creating your account",
-            ].map(t => (
-              <div className="auth-trust-item" key={t}>
+            ].map(trustText => (
+              <div className="auth-trust-item" key={trustText}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <circle cx="8" cy="8" r="7.5" stroke="#96D74C" strokeOpacity="0.5"/>
                   <path d="M5 8l2 2 4-4" stroke="#96D74C" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
-                <span>{t}</span>
+                <span>{t(trustText)}</span>
               </div>
             ))}
           </div>
         </div>
-        <div className="auth-brand-footer"><p>Know, Do, Be, Have... More.</p></div>
+        <div className="auth-brand-footer"><p>{t("Know, Do, Be, Have... More.")}</p></div>
       </div>
 
       <div className="auth-form-panel">
@@ -388,10 +389,9 @@ export default function AuthPage() {
 
           {courseData && view !== "otp" && (
             <div className="auth-mobile-course visible">
-              <div className="auth-mobile-course-label">Enrolling in</div>
-              <div className="auth-mobile-course-name">{courseData.name}</div>
-              <div className="auth-mobile-course-price">
-                From <strong>{courseData.price}</strong> · {courseData.badge}
+              <div className="auth-mobile-course-label">{t("Enrolling in")}</div>
+              <div className="auth-mobile-course-name">{t(courseData.name)}</div>
+              <div className="auth-mobile-course-price">{t("From ")}<strong>{t(courseData.price)}</strong>{t(" · ")}{t(courseData.badge)}
               </div>
             </div>
           )}
@@ -403,8 +403,8 @@ export default function AuthPage() {
                   <path d="M5 12l5 5L20 7" stroke="#96D74C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </div>
-              <h3>{"You're in."}</h3>
-              <p>{successMsg}</p>
+              <h3>{t("You're in.")}</h3>
+              <p>{t(successMsg)}</p>
             </div>
           )}
 
@@ -417,10 +417,9 @@ export default function AuthPage() {
                   <path d="M10 14l10 9 10-9" stroke="#721CB8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </div>
-              <h2 className="auth-form-heading">Check your <em>email.</em></h2>
-              <p className="auth-form-sub otp-sub">
-                We sent a 6-digit verification code to<br />
-                <strong>{signupEmail}</strong>
+              <h2 className="auth-form-heading">{t("Check your ")}<em>{t("email.")}</em></h2>
+              <p className="auth-form-sub otp-sub">{t("We sent a 6-digit verification code to")}<br />
+                <strong>{t(signupEmail)}</strong>
               </p>
 
               <form className="auth-form" noValidate onSubmit={handleVerifyOtp}>
@@ -441,27 +440,25 @@ export default function AuthPage() {
                     />
                   ))}
                 </div>
-                {otpErr && <div className="auth-form-error visible" style={{ marginTop: ".25rem" }}>{otpErr}</div>}
+                {otpErr && <div className="auth-form-error visible" style={{ marginTop: ".25rem" }}>{t(otpErr)}</div>}
 
                 <button type="submit" className="btn-auth-submit lime" disabled={otpLoading || otpDigits.join("").length < 6} style={{ marginTop: "1.5rem" }}>
-                  {otpLoading ? "Verifying..." : "Verify email →"}
+                  {t(otpLoading ? "Verifying..." : "Verify email →")}
                 </button>
               </form>
-              <p style={{ fontSize: ".78rem", color: "#999", textAlign: "center", marginTop: "1rem", lineHeight: 1.5 }}>
-                Received a link instead of a code? Click the link in the email — it will log you in automatically.
-              </p>
+              <p style={{ fontSize: ".78rem", color: "#999", textAlign: "center", marginTop: "1rem", lineHeight: 1.5 }}>{t("Received a link instead of a code? Click the link in the email — it will log you in automatically.")}</p>
 
               <div className="otp-resend">
-                {"Didn't receive a code?"}{" "}
+                {t("Didn't receive a code?")}{t(" ")}
                 {resendCooldown > 0 ? (
-                  <span className="otp-resend-timer">Resend in {resendCooldown}s</span>
+                  <span className="otp-resend-timer">{t("Resend in ")}{t(resendCooldown)}{t("s")}</span>
                 ) : (
                   <button
                     className="otp-resend-btn"
                     onClick={handleResendOtp}
                     disabled={resendLoading}
                   >
-                    {resendLoading ? "Sending..." : "Resend code"}
+                    {t(resendLoading ? "Sending..." : "Resend code")}
                   </button>
                 )}
               </div>
@@ -469,119 +466,117 @@ export default function AuthPage() {
               <button
                 className="otp-back-btn"
                 onClick={() => { setView("tabs"); setOtpDigits(Array(6).fill("")); setOtpErr(""); }}
-              >
-                ← Back to sign up
-              </button>
+              >{t("← Back to sign up")}</button>
             </div>
           )}
 
           {!showSuccess && view === "tabs" && (
             <>
               <div className="auth-tabs" role="tablist">
-                <button className={`auth-tab${tab === "login" ? " active" : ""}`} onClick={() => switchTab("login")}>Log in</button>
-                <button className={`auth-tab${tab === "signup" ? " active" : ""}`} onClick={() => switchTab("signup")}>Sign up</button>
+                <button className={`auth-tab${tab === "login" ? " active" : ""}`} onClick={() => switchTab("login")}>{t("Log in")}</button>
+                <button className={`auth-tab${tab === "signup" ? " active" : ""}`} onClick={() => switchTab("signup")}>{t("Sign up")}</button>
               </div>
 
               <div className={`auth-panel${tab === "login" ? " active" : ""}`}>
-                <h2 className="auth-form-heading">Welcome <em>back.</em></h2>
-                <p className="auth-form-sub">Log in to continue your learning journey.</p>
+                <h2 className="auth-form-heading">{t("Welcome ")}<em>{t("back.")}</em></h2>
+                <p className="auth-form-sub">{t("Log in to continue your learning journey.")}</p>
                 <button className="btn-google" onClick={handleGoogle} disabled={googleLoading}>
-                  <GoogleIcon /> {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
+                  <GoogleIcon /> {t(googleLoading ? "Redirecting to Google..." : "Continue with Google")}
                 </button>
-                {googleErr && <div className="auth-form-error visible" style={{ marginTop: ".5rem" }}>{googleErr}</div>}
-                <div className="auth-divider"><span>or</span></div>
+                {googleErr && <div className="auth-form-error visible" style={{ marginTop: ".5rem" }}>{t(googleErr)}</div>}
+                <div className="auth-divider"><span>{t("or")}</span></div>
                 <form className="auth-form" noValidate onSubmit={handleLogin}>
                   <div className="field-group">
-                    <label>Email address</label>
+                    <label>{t("Email address")}</label>
                     <input
                       type="email"
-                      placeholder="you@example.com"
+                      placeholder={t("you@example.com")}
                       value={loginEmail}
                       onChange={e => { setLoginEmail(e.target.value); setLoginFieldErr(f => ({ ...f, email: "" })); }}
                       className={loginFieldErr.email ? "error" : ""}
                       autoComplete="email"
                     />
-                    {loginFieldErr.email && <span className="field-error visible">{loginFieldErr.email}</span>}
+                    {loginFieldErr.email && <span className="field-error visible">{t(loginFieldErr.email)}</span>}
                   </div>
                   <div className="field-group">
-                    <label>Password</label>
+                    <label>{t("Password")}</label>
                     <input
                       type="password"
-                      placeholder="Your password"
+                      placeholder={t("Your password")}
                       value={loginPass}
                       onChange={e => { setLoginPass(e.target.value); setLoginFieldErr(f => ({ ...f, pass: "" })); }}
                       className={loginFieldErr.pass ? "error" : ""}
                       autoComplete="current-password"
                     />
-                    {loginFieldErr.pass && <span className="field-error visible">{loginFieldErr.pass}</span>}
-                    <button type="button" className="forgot-link" onClick={handleForgotPassword}>Forgot your password?</button>
+                    {loginFieldErr.pass && <span className="field-error visible">{t(loginFieldErr.pass)}</span>}
+                    <button type="button" className="forgot-link" onClick={handleForgotPassword}>{t("Forgot your password?")}</button>
                   </div>
                   <button type="submit" className="btn-auth-submit" disabled={loginLoading}>
-                    {loginLoading ? "Logging in..." : "Log in →"}
+                    {t(loginLoading ? "Logging in..." : "Log in →")}
                   </button>
                   {loginErr && (
                     <div className="auth-form-error visible" style={{
                       color: loginErr.includes("sent") ? "#509724" : "#e53e3e",
                       background: loginErr.includes("sent") ? "#f0fbe0" : "#fff5f5",
                       borderColor: loginErr.includes("sent") ? "#c5e896" : "#fed7d7",
-                    }}>{loginErr}</div>
+                    }}>{t(loginErr)}</div>
                   )}
                 </form>
-                <p className="auth-switch">{"Don't have an account?"} <a onClick={() => switchTab("signup")}>Sign up</a></p>
+                <p className="auth-switch">{t("Don't have an account?")} <a onClick={() => switchTab("signup")}>{t("Sign up")}</a></p>
               </div>
 
               <div className={`auth-panel${tab === "signup" ? " active" : ""}`}>
-                <h2 className="auth-form-heading">Create your <em>account.</em></h2>
-                <p className="auth-form-sub">One account. Every course {"you'll"} ever need.</p>
+                <h2 className="auth-form-heading">{t("Create your ")}<em>{t("account.")}</em></h2>
+                <p className="auth-form-sub">{t("One account. Every course ")}{t("you'll")}{t(" ever need.")}</p>
                 <button className="btn-google" onClick={handleGoogle} disabled={googleLoading}>
-                  <GoogleIcon /> {googleLoading ? "Redirecting to Google..." : "Sign up with Google"}
+                  <GoogleIcon /> {t(googleLoading ? "Redirecting to Google..." : "Sign up with Google")}
                 </button>
-                {googleErr && <div className="auth-form-error visible" style={{ marginTop: ".5rem" }}>{googleErr}</div>}
-                <div className="auth-divider"><span>or</span></div>
+                {googleErr && <div className="auth-form-error visible" style={{ marginTop: ".5rem" }}>{t(googleErr)}</div>}
+                <div className="auth-divider"><span>{t("or")}</span></div>
                 <form className="auth-form" noValidate onSubmit={handleSignup}>
                   <div className="field-row">
                     <div className="field-group">
-                      <label>First name</label>
+                      <label>{t("First name")}</label>
                       <input
                         type="text"
-                        placeholder="Ada"
+                        placeholder={t("Ada")}
                         value={signupFirst}
                         onChange={e => { setSignupFirst(e.target.value); setSignupFieldErr(f => ({ ...f, first: "" })); }}
                         className={signupFieldErr.first ? "error" : ""}
                         autoComplete="given-name"
                       />
-                      {signupFieldErr.first && <span className="field-error visible">{signupFieldErr.first}</span>}
+                      {signupFieldErr.first && <span className="field-error visible">{t(signupFieldErr.first)}</span>}
                     </div>
                     <div className="field-group">
-                      <label>Last name</label>
+                      <label>{t("Last name")}</label>
                       <input
                         type="text"
-                        placeholder="Okafor"
+                        placeholder={t("Okafor")}
                         value={signupLast}
                         onChange={e => { setSignupLast(e.target.value); setSignupFieldErr(f => ({ ...f, last: "" })); }}
                         className={signupFieldErr.last ? "error" : ""}
                         autoComplete="family-name"
                       />
-                      {signupFieldErr.last && <span className="field-error visible">{signupFieldErr.last}</span>}
+                      {signupFieldErr.last && <span className="field-error visible">{t(signupFieldErr.last)}</span>}
                     </div>
                   </div>
                   <div className="field-group">
-                    <label>Email address</label>
+                    <label>{t("Email address")}</label>
                     <input
                       type="email"
-                      placeholder="you@example.com"
+                      placeholder={t("you@example.com")}
                       value={signupEmail}
                       onChange={e => { setSignupEmail(e.target.value); setSignupFieldErr(f => ({ ...f, email: "" })); }}
                       className={signupFieldErr.email ? "error" : ""}
                       autoComplete="email"
                     />
-                    {signupFieldErr.email && <span className="field-error visible">{signupFieldErr.email}</span>}
+                    {signupFieldErr.email && <span className="field-error visible">{t(signupFieldErr.email)}</span>}
                   </div>
                   <div className="field-group">
-                    <label>Password</label>
+                    <label>{t("Password")}</label>
                     <input
                       type="password"
-                      placeholder="Create a password"
+                      placeholder={t("Create a password")}
                       value={signupPass}
                       onChange={e => { setSignupPass(e.target.value); setSignupFieldErr(f => ({ ...f, pass: "" })); }}
                       className={signupFieldErr.pass ? "error" : ""}
@@ -590,28 +585,28 @@ export default function AuthPage() {
                     <div className="password-strength">
                       <div className="password-strength-bar" style={{ width: strength.width, background: strength.bg }}></div>
                     </div>
-                    {strength.label && <div className="password-strength-label" style={{ color: strength.bg }}>{strength.label}</div>}
-                    {signupFieldErr.pass && <span className="field-error visible">{signupFieldErr.pass}</span>}
+                    {strength.label && <div className="password-strength-label" style={{ color: strength.bg }}>{t(strength.label)}</div>}
+                    {signupFieldErr.pass && <span className="field-error visible">{t(signupFieldErr.pass)}</span>}
                   </div>
                   <div className="field-group">
-                    <label>Confirm password</label>
+                    <label>{t("Confirm password")}</label>
                     <input
                       type="password"
-                      placeholder="Repeat your password"
+                      placeholder={t("Repeat your password")}
                       value={signupConfirm}
                       onChange={e => { setSignupConfirm(e.target.value); setSignupFieldErr(f => ({ ...f, confirm: "" })); }}
                       className={signupFieldErr.confirm ? "error" : ""}
                       autoComplete="new-password"
                     />
-                    {signupFieldErr.confirm && <span className="field-error visible">{signupFieldErr.confirm}</span>}
+                    {signupFieldErr.confirm && <span className="field-error visible">{t(signupFieldErr.confirm)}</span>}
                   </div>
                   <button type="submit" className="btn-auth-submit lime" disabled={signupLoading}>
-                    {signupLoading ? "Creating account..." : "Create account →"}
+                    {t(signupLoading ? "Creating account..." : "Create account →")}
                   </button>
-                  {signupErr && <div className="auth-form-error visible">{signupErr}</div>}
-                  <p className="auth-terms">By signing up you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+                  {signupErr && <div className="auth-form-error visible">{t(signupErr)}</div>}
+                  <p className="auth-terms">{t("By signing up you agree to our ")}<a href="#">{t("Terms")}</a>{t(" and ")}<a href="#">{t("Privacy Policy")}</a>{t(".")}</p>
                 </form>
-                <p className="auth-switch">Already have an account? <a onClick={() => switchTab("login")}>Log in</a></p>
+                <p className="auth-switch">{t("Already have an account? ")}<a onClick={() => switchTab("login")}>{t("Log in")}</a></p>
               </div>
             </>
           )}

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { db } from "../lib/supabase";
@@ -19,6 +20,7 @@ interface UserInfo {
 }
 
 export default function DashboardPage() {
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [hasPaid, setHasPaid] = useState(false);
@@ -37,11 +39,7 @@ export default function DashboardPage() {
       const fullName = u.user_metadata?.full_name || firstName;
       const lastInitial = u.user_metadata?.last_name?.charAt(0).toUpperCase() || "";
       const initials = firstName.charAt(0).toUpperCase() + lastInitial;
-      const joined = new Date(u.created_at).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+      const joined = u.created_at;
 
       setUser({ firstName, fullName, initials, email: u.email || "", joined });
 
@@ -75,7 +73,7 @@ export default function DashboardPage() {
     return (
       <div className="dash-loading">
         <div className="spinner"></div>
-        <p>Loading your dashboard...</p>
+        <p>{t("Loading your dashboard...")}</p>
       </div>
     );
   }
@@ -85,15 +83,15 @@ export default function DashboardPage() {
       {/* Nav */}
       <nav>
         <div className="nav-logo" onClick={() => navigate("/")} style={{ cursor: "pointer" }}>
-          <img src="/logo.png" alt="Tall Bridge Institute" />
+          <img src="/logo.png" alt={t("Tall Bridge Institute")} />
           <div>
-            <div className="nav-logo-text">Tall Bridge<span>.</span></div>
-            <span className="nav-logo-sub">Institute</span>
+            <div className="nav-logo-text">{t("Tall Bridge")}<span>{t(".")}</span></div>
+            <span className="nav-logo-sub">{t("Institute")}</span>
           </div>
         </div>
         <div className="dash-nav-right">
           <span className="dash-nav-name">{user?.fullName}</span>
-          <button className="btn-logout" onClick={handleLogout}>Log out</button>
+          <button className="btn-logout" onClick={handleLogout}>{t("Log out")}</button>
         </div>
       </nav>
 
@@ -104,10 +102,10 @@ export default function DashboardPage() {
           <path d="M168 0 C118 60,58 100,78 180 C98 260,198 290,178 360 C158 430,78 450,98 480 L300 480 L300 0 Z" fill="none" stroke="#721CB8" strokeWidth="1.5" opacity="0.6"/>
         </svg>
         <div className="dash-hero-inner">
-          <div className="dash-eyebrow">My Dashboard</div>
-          <h1>Welcome back, <em>{user?.firstName}</em>.</h1>
+          <div className="dash-eyebrow">{t("My Dashboard")}</div>
+          <h1>{t("Welcome back, ")}<em>{user?.firstName}</em>{t(".")}</h1>
           <p className="dash-hero-sub">
-            {hasPaid ? "All modules unlocked. Keep going!" : "Complete your payment to unlock all modules."}
+            {t(hasPaid ? "All modules unlocked. Keep going!" : "Complete your payment to unlock all modules.")}
           </p>
         </div>
       </div>
@@ -119,12 +117,10 @@ export default function DashboardPage() {
           {!hasPaid && (
             <div className="dash-pay-banner">
               <div className="dash-pay-banner-text">
-                <h3>Unlock your full course</h3>
-                <p>All modules are locked. Pay once to get permanent access.</p>
+                <h3>{t("Unlock your full course")}</h3>
+                <p>{t("All modules are locked. Pay once to get permanent access.")}</p>
               </div>
-              <button className="btn-pay-now" onClick={() => navigate("/payment?course=esl")}>
-                Pay $100 to Unlock →
-              </button>
+              <button className="btn-pay-now" onClick={() => navigate("/payment?course=esl")}>{t("Pay $100 to Unlock →")}</button>
             </div>
           )}
 
@@ -136,22 +132,22 @@ export default function DashboardPage() {
                 </svg>
               </div>
               <div>
-                <h4>Full access unlocked</h4>
-                <p>All modules are available. Keep learning!</p>
+                <h4>{t("Full access unlocked")}</h4>
+                <p>{t("All modules are available. Keep learning!")}</p>
               </div>
             </div>
           )}
 
           {/* Course card */}
-          <div className="dash-section-label">My Course</div>
+          <div className="dash-section-label">{t("My Course")}</div>
           <div className="dash-course-card">
             <div className="dash-course-top">
               <svg className="dash-course-top-wave" viewBox="0 0 180 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
                 <path d="M90 0 C50 40,10 70,30 120 C50 170,140 180,120 200 L180 200 L180 0 Z" fill="#96D74C"/>
               </svg>
-              <div className="dash-course-top-tag">Enrolled</div>
-              <h2>ESL Online Teaching</h2>
-              <p>From speaking English to earning from it.</p>
+              <div className="dash-course-top-tag">{t("Enrolled")}</div>
+              <h2>{t("ESL Online Teaching")}</h2>
+              <p>{t("From speaking English to earning from it.")}</p>
             </div>
 
             <div className="dash-modules">
@@ -164,15 +160,15 @@ export default function DashboardPage() {
                     onClick={() => unlocked && (window.location.href = "https://app.tallbridgeinstitute.com")}
                     style={unlocked ? { cursor: "pointer" } : {}}
                   >
-                    <div className="dash-module-num">{m.num}</div>
+                    <div className="dash-module-num">{t(m.num)}</div>
                     <div className="dash-module-info">
-                      <div className={`dash-module-title${unlocked ? "" : " locked"}`}>{m.title}</div>
-                      <div className={`dash-module-sub${unlocked ? "" : " locked"}`}>{m.sub}</div>
+                      <div className={`dash-module-title${unlocked ? "" : " locked"}`}>{t(m.title)}</div>
+                      <div className={`dash-module-sub${unlocked ? "" : " locked"}`}>{t(m.sub)}</div>
                     </div>
                     {unlocked ? (
-                      <span className="dash-module-status free-tag">🔒 Locked</span>
+                      <span className="dash-module-status free-tag">{t("🔒 Locked")}</span>
                     ) : (
-                      <span className="dash-module-status locked-tag">🔒 Locked</span>
+                      <span className="dash-module-status locked-tag">{t("🔒 Locked")}</span>
                     )}
                   </div>
                 );
@@ -185,25 +181,25 @@ export default function DashboardPage() {
         <div className="dash-sidebar">
           <div className="dash-account-card">
             <div className="dash-account-top">
-              <div className="dash-avatar">{user?.initials || "?"}</div>
+              <div className="dash-avatar">{t(user?.initials || "?")}</div>
               <div className="dash-account-name">{user?.fullName}</div>
               <div className="dash-account-email">{user?.email}</div>
             </div>
             <div className="dash-account-body">
               <div className="dash-account-row">
-                <span className="dash-account-row-label">Member since</span>
-                <span className="dash-account-row-val">{user?.joined}</span>
+                <span className="dash-account-row-label">{t("Member since")}</span>
+                <span className="dash-account-row-val">{user?.joined && new Intl.DateTimeFormat(language, { day: "numeric", month: "short", year: "numeric" }).format(new Date(user.joined))}</span>
               </div>
               <div className="dash-account-row">
-                <span className="dash-account-row-label">Course</span>
-                <span className="dash-account-row-val">ESL Online Teaching</span>
+                <span className="dash-account-row-label">{t("Course")}</span>
+                <span className="dash-account-row-val">{t("ESL Online Teaching")}</span>
               </div>
               <div className="dash-account-row">
-                <span className="dash-account-row-label">Payment</span>
+                <span className="dash-account-row-label">{t("Payment")}</span>
                 <span>
                   {hasPaid
-                    ? <span className="badge-paid">Paid ✓</span>
-                    : <span className="badge-unpaid">Unpaid</span>
+                    ? <span className="badge-paid">{t("Paid ✓")}</span>
+                    : <span className="badge-unpaid">{t("Unpaid")}</span>
                   }
                 </span>
               </div>
@@ -211,9 +207,9 @@ export default function DashboardPage() {
           </div>
 
           <div className="dash-help-card">
-            <h4>Need help?</h4>
-            <p>Reach out and {"we'll"} get back to you as soon as possible.</p>
-            <a href="mailto:support@tallbridgeinstitute.com">support@tallbridgeinstitute.com</a>
+            <h4>{t("Need help?")}</h4>
+            <p>{t("Reach out and ")}{t("we'll")}{t(" get back to you as soon as possible.")}</p>
+            <a href="mailto:support@tallbridgeinstitute.com">{t("support@tallbridgeinstitute.com")}</a>
           </div>
         </div>
       </div>

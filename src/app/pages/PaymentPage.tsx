@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { db } from "../lib/supabase";
@@ -29,6 +30,7 @@ const PRICE = {
 };
 
 export default function PaymentPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const course = searchParams.get("course") || "esl";
@@ -200,7 +202,7 @@ export default function PaymentPage() {
     return (
       <div className="pay-loading">
         <div className="spinner"></div>
-        <p>Preparing your checkout...</p>
+        <p>{t("Preparing your checkout...")}</p>
       </div>
     );
   }
@@ -214,24 +216,20 @@ export default function PaymentPage() {
           alignItems: "center", justifyContent: "center", gap: "1rem"
         }}>
           <div className="spinner"></div>
-          <p style={{ fontFamily: "DM Sans, sans-serif", color: "#421869", fontWeight: 500 }}>
-            Confirming your payment...
-          </p>
-          <p style={{ fontFamily: "DM Sans, sans-serif", color: "#7a6a8a", fontSize: ".85rem" }}>
-            Please don't close this window.
-          </p>
+          <p style={{ fontFamily: "DM Sans, sans-serif", color: "#421869", fontWeight: 500 }}>{t("Confirming your payment...")}</p>
+          <p style={{ fontFamily: "DM Sans, sans-serif", color: "#7a6a8a", fontSize: ".85rem" }}>{t("Please don't close this window.")}</p>
         </div>
       )}
       <nav>
         <div className="nav-logo" onClick={() => navigate("/")} style={{ cursor: "pointer" }}>
-          <img src={logo} alt="Tall Bridge Institute" />
+          <img src={logo} alt={t("Tall Bridge Institute")} />
           <div>
-            <div className="nav-logo-text">Tall Bridge<span>.</span></div>
-            <span className="nav-logo-sub">Institute</span>
+            <div className="nav-logo-text">{t("Tall Bridge")}<span>{t(".")}</span></div>
+            <span className="nav-logo-sub">{t("Institute")}</span>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: ".75rem" }}>
-          <span style={{ fontSize: ".82rem", color: "#995BD5", fontWeight: 300 }}>Secure Checkout</span>
+          <span style={{ fontSize: ".82rem", color: "#995BD5", fontWeight: 300 }}>{t("Secure Checkout")}</span>
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M7 1L2 3.5v4c0 2.6 2 5 5 5.6 3-.6 5-3 5-5.6v-4L7 1z" stroke="#995BD5" strokeWidth="1.2"/>
           </svg>
@@ -244,9 +242,9 @@ export default function PaymentPage() {
             <svg className="pay-card-top-wave" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
               <path d="M150 0 C100 50,40 90,60 160 C80 230,200 250,180 300 L300 300 L300 0 Z" fill="#96D74C"/>
             </svg>
-            <div className="pay-card-top-label">Complete Your Enrollment</div>
-            <h2>ESL Online Teaching</h2>
-            <p>{userEmail}</p>
+            <div className="pay-card-top-label">{t("Complete Your Enrollment")}</div>
+            <h2>{t("ESL Online Teaching")}</h2>
+            <p>{t(userEmail)}</p>
           </div>
 
           <div className="pay-card-body">
@@ -257,19 +255,19 @@ export default function PaymentPage() {
                     <path d="M5 12l5 5L20 7" stroke="#509724" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 </div>
-                <h3>Payment confirmed!</h3>
-                <p>Your enrollment is complete. Redirecting to your dashboard...</p>
+                <h3>{t("Payment confirmed!")}</h3>
+                <p>{t("Your enrollment is complete. Redirecting to your dashboard...")}</p>
               </div>
             ) : (
               <>
                 <div className="pay-price-box">
-                  <div className="pay-price-label">Registration Fee</div>
-                  <div className="pay-price-amount">{PRICE.display}</div>
-                  <div className="pay-price-desc">Full access, all support included</div>
+                  <div className="pay-price-label">{t("Registration Fee")}</div>
+                  <div className="pay-price-amount">{t(PRICE.display)}</div>
+                  <div className="pay-price-desc">{t("Full access, all support included")}</div>
                 </div>
 
                 <div className="pay-includes">
-                  <div className="pay-includes-title">Everything included</div>
+                  <div className="pay-includes-title">{t("Everything included")}</div>
                   {[
                     "Full course — all 5 modules",
                     "TEFL certification guidance",
@@ -278,7 +276,7 @@ export default function PaymentPage() {
                     "Certificate of completion",
                   ].map(item => (
                     <div className="pay-include-row" key={item}>
-                      <span className="pay-check">✓</span> {item}
+                      <span className="pay-check">{t("✓")}</span> {t(item)}
                     </div>
                   ))}
                 </div>
@@ -286,8 +284,8 @@ export default function PaymentPage() {
                 <div className="pay-divider"></div>
 
                 <div className="pay-summary">
-                  <span className="pay-summary-label">{PRICE.label} — ESL Online Teaching</span>
-                  <span className="pay-summary-amount">{PRICE.display}</span>
+                  <span className="pay-summary-label">{t(PRICE.label)}{t(" — ESL Online Teaching")}</span>
+                  <span className="pay-summary-amount">{t(PRICE.display)}</span>
                 </div>
 
                 <button className="btn-pay" onClick={initiatePayment} disabled={!paystackReady}>
@@ -295,17 +293,15 @@ export default function PaymentPage() {
                     <rect x="1" y="4" width="14" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.4"/>
                     <path d="M1 7.5h14" stroke="currentColor" strokeWidth="1.4"/>
                   </svg>
-                  <span>{paystackReady ? payLabel : "Loading payment gateway..."}</span>
+                  <span>{t(paystackReady ? payLabel : "Loading payment gateway...")}</span>
                 </button>
 
-                {payError && <div className="pay-error visible">{payError}</div>}
+                {payError && <div className="pay-error visible">{t(payError)}</div>}
 
                 <div className="pay-secure">
                   <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
                     <path d="M6 1L1.5 3.2v3.5c0 2.3 1.9 4.4 4.5 5 2.6-.6 4.5-2.7 4.5-5V3.2L6 1z" stroke="#bbb" strokeWidth="1"/>
-                  </svg>
-                  Secured by Paystack · SSL encrypted
-                </div>
+                  </svg>{t("Secured by Paystack · SSL encrypted")}</div>
               </>
             )}
           </div>

@@ -1,8 +1,10 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { db } from "../lib/supabase";
 
 export default function ForgotPasswordPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [emailErr, setEmailErr] = useState("");
@@ -39,30 +41,30 @@ export default function ForgotPasswordPage() {
           <path d="M170 0 C120 100,60 160,80 270 C100 380,220 420,200 550 C180 680,80 730,100 800 L300 800 L300 0 Z" fill="none" stroke="#721CB8" strokeWidth="1.5" opacity="0.3"/>
         </svg>
         <a className="auth-brand-logo" onClick={() => navigate("/")} style={{ cursor: "pointer" }}>
-          <img src="/logo.png" alt="Tall Bridge Institute" />
+          <img src="/logo.png" alt={t("Tall Bridge Institute")} />
           <div>
-            <div className="auth-brand-logo-text">Tall Bridge<span>.</span></div>
-            <span className="auth-brand-logo-sub">Institute</span>
+            <div className="auth-brand-logo-text">{t("Tall Bridge")}<span>{t(".")}</span></div>
+            <span className="auth-brand-logo-sub">{t("Institute")}</span>
           </div>
         </a>
         <div className="auth-brand-body">
           <div>
-            <h2 className="auth-brand-heading">Reset your <em>password.</em></h2>
-            <p className="auth-brand-sub">{"We'll"} send a secure link to your email. Click it to choose a new password.</p>
+            <h2 className="auth-brand-heading">{t("Reset your ")}<em>{t("password.")}</em></h2>
+            <p className="auth-brand-sub">{t("We'll")}{t(" send a secure link to your email. Click it to choose a new password.")}</p>
           </div>
           <div className="auth-trust">
-            {["Link expires in 60 minutes", "Secure reset — no password stored in email", "Return to login after resetting"].map(t => (
-              <div className="auth-trust-item" key={t}>
+            {["Link expires in 60 minutes", "Secure reset — no password stored in email", "Return to login after resetting"].map(trustText => (
+              <div className="auth-trust-item" key={trustText}>
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <circle cx="8" cy="8" r="7.5" stroke="#96D74C" strokeOpacity="0.5"/>
                   <path d="M5 8l2 2 4-4" stroke="#96D74C" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
-                <span>{t}</span>
+                <span>{t(trustText)}</span>
               </div>
             ))}
           </div>
         </div>
-        <div className="auth-brand-footer"><p>Know, Do, Be, Have... More.</p></div>
+        <div className="auth-brand-footer"><p>{t("Know, Do, Be, Have... More.")}</p></div>
       </div>
 
       {/* Right form panel */}
@@ -76,51 +78,42 @@ export default function ForgotPasswordPage() {
                   <path d="M3 8l9 6 9-6M3 8v10a1 1 0 001 1h16a1 1 0 001-1V8M3 8l9 6 9-6" stroke="#96D74C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </div>
-              <h3>Check your inbox.</h3>
-              <p>
-                We sent a password reset link to <strong>{email}</strong>.
-                Open it and follow the instructions. The link expires in 60 minutes.
-              </p>
+              <h3>{t("Check your inbox.")}</h3>
+              <p>{t("We sent a password reset link to ")}<strong>{t(email)}</strong>{t(". Open it and follow the instructions. The link expires in 60 minutes.")}</p>
               <p style={{ fontSize: ".82rem", color: "#7a6a8a", marginTop: ".5rem" }}>
-                {"Didn't receive it? Check your spam folder, or "}
+                {t("Didn't receive it? Check your spam folder, or ")}
                 <button
                   onClick={() => setSent(false)}
                   style={{ background: "none", border: "none", color: "#721CB8", fontWeight: 600, cursor: "pointer", fontSize: ".82rem", padding: 0 }}
-                >
-                  try again
-                </button>.
-              </p>
-              <button className="btn-auth-submit" style={{ marginTop: "1.5rem" }} onClick={() => navigate("/auth?mode=login")}>
-                Back to log in
-              </button>
+                >{t("try again")}</button>{t(".")}</p>
+              <button className="btn-auth-submit" style={{ marginTop: "1.5rem" }} onClick={() => navigate("/auth?mode=login")}>{t("Back to log in")}</button>
             </div>
           ) : (
             <>
-              <h2 className="auth-form-heading">Forgot your <em>password?</em></h2>
-              <p className="auth-form-sub">Enter the email address on your account and {"we'll"} send you a reset link.</p>
+              <h2 className="auth-form-heading">{t("Forgot your ")}<em>{t("password?")}</em></h2>
+              <p className="auth-form-sub">{t("Enter the email address on your account and ")}{t("we'll")}{t(" send you a reset link.")}</p>
 
               <form className="auth-form" noValidate onSubmit={handleSubmit} style={{ marginTop: "1.5rem" }}>
                 <div className="field-group">
-                  <label>Email address</label>
+                  <label>{t("Email address")}</label>
                   <input
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder={t("you@example.com")}
                     value={email}
                     onChange={e => { setEmail(e.target.value); setEmailErr(""); }}
                     className={emailErr ? "error" : ""}
                     autoComplete="email"
                     autoFocus
                   />
-                  {emailErr && <span className="field-error visible">{emailErr}</span>}
+                  {emailErr && <span className="field-error visible">{t(emailErr)}</span>}
                 </div>
 
                 <button type="submit" className="btn-auth-submit lime" disabled={loading}>
-                  {loading ? "Sending..." : "Send reset link →"}
+                  {t(loading ? "Sending..." : "Send reset link →")}
                 </button>
               </form>
 
-              <p className="auth-switch" style={{ marginTop: "1.5rem" }}>
-                Remember it? <a onClick={() => navigate("/auth?mode=login")} style={{ cursor: "pointer" }}>Back to log in</a>
+              <p className="auth-switch" style={{ marginTop: "1.5rem" }}>{t("Remember it? ")}<a onClick={() => navigate("/auth?mode=login")} style={{ cursor: "pointer" }}>{t("Back to log in")}</a>
               </p>
             </>
           )}

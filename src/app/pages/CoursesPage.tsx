@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import Nav from "../components/Nav";
@@ -5,6 +6,7 @@ import Footer from "../components/Footer";
 <img src="/logo.png" />
 
 export default function CoursesPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [openCard, setOpenCard] = useState<string | null>(null);
 
@@ -25,9 +27,9 @@ export default function CoursesPage() {
           <path d="M168 0 C118 70,58 110,78 190 C98 270,198 300,178 390 C158 480,78 510,98 550 L300 550 L300 0 Z" fill="none" stroke="#721CB8" strokeWidth="1.5" opacity="0.6"/>
         </svg>
         <div className="courses-hero-inner">
-          <div className="eyebrow">Our Courses</div>
-          <h1>Every course built<br />around <em>one outcome</em>.</h1>
-          <p>Pick the change you want to make. We will build the bridge to get you there.</p>
+          <div className="eyebrow">{t("Our Courses")}</div>
+          <h1>{t("Every course built")}<br />{t("around ")}<em>{t("one outcome")}</em>{t(".")}</h1>
+          <p>{t("Pick the change you want to make. We will build the bridge to get you there.")}</p>
         </div>
       </section>
 
@@ -38,23 +40,23 @@ export default function CoursesPage() {
           <div className={`clist-card${openCard === "esl" ? " open" : ""}`} id="card-esl">
             <div className="clist-top" onClick={() => toggle("esl")}>
               <div className="clist-left">
-                <div className="clist-icon">🎓</div>
+                <div className="clist-icon">{t("🎓")}</div>
                 <div className="clist-title-block">
-                  <h3>ESL Online Teaching</h3>
-                  <p>You will go from speaking English to earning from it.</p>
+                  <h3>{t("ESL Online Teaching")}</h3>
+                  <p>{t("You will go from speaking English to earning from it.")}</p>
                 </div>
               </div>
               <div className="clist-right">
-                <span className="price">From $70</span>
-                <span className="badge badge-live">Enrolling Now</span>
-                <span className="clist-chevron">⌄</span>
+                <span className="price">{t("From $70")}</span>
+                <span className="badge badge-live">{t("Enrolling Now")}</span>
+                <span className="clist-chevron">{t("⌄")}</span>
               </div>
             </div>
             <div className="clist-body">
               <div className="clist-body-inner">
-                <p className="clist-desc">A complete professional training programme that takes you from knowing English to teaching it online with the credentials, confidence, and platform knowledge to get hired by employers globally.</p>
+                <p className="clist-desc">{t("A complete professional training programme that takes you from knowing English to teaching it online with the credentials, confidence, and platform knowledge to get hired by employers globally.")}</p>
                 <div className="clist-action">
-                  <button className="btn-start" onClick={() => go("/courses/esl")}>Register Now →</button>
+                  <button className="btn-start" onClick={() => go("/courses/esl")}>{t("Register Now →")}</button>
                 </div>
               </div>
             </div>
@@ -64,23 +66,23 @@ export default function CoursesPage() {
           <div className={`clist-card${openCard === "voiceover" ? " open" : ""}`} id="card-voiceover">
             <div className="clist-top" onClick={() => toggle("voiceover")}>
               <div className="clist-left">
-                <div className="clist-icon">🎙️</div>
+                <div className="clist-icon">{t("🎙️")}</div>
                 <div className="clist-title-block">
-                  <h3>Professional Voiceover</h3>
-                  <p>You will turn your voice into a scalable income stream.</p>
+                  <h3>{t("Professional Voiceover")}</h3>
+                  <p>{t("You will turn your voice into a scalable income stream.")}</p>
                 </div>
               </div>
               <div className="clist-right">
-                <span className="price">TBA</span>
-                <span className="badge badge-soon">Coming Soon</span>
-                <span className="clist-chevron">⌄</span>
+                <span className="price">{t("TBA")}</span>
+                <span className="badge badge-soon">{t("Coming Soon")}</span>
+                <span className="clist-chevron">{t("⌄")}</span>
               </div>
             </div>
             <div className="clist-body">
               <div className="clist-body-inner">
-                <p className="clist-desc">Know the industry, do the recordings, become the talent, have the clients. Built for creatives ready to monetise what they already have. Details coming soon.</p>
+                <p className="clist-desc">{t("Know the industry, do the recordings, become the talent, have the clients. Built for creatives ready to monetise what they already have. Details coming soon.")}</p>
                 <div className="clist-action">
-                  <button className="btn-waitlist" onClick={() => go("/courses/voiceover")}>Join Waitlist</button>
+                  <button className="btn-waitlist" onClick={() => go("/courses/voiceover")}>{t("Join Waitlist")}</button>
                 </div>
               </div>
             </div>
@@ -90,23 +92,23 @@ export default function CoursesPage() {
           <div className={`clist-card${openCard === "pm" ? " open" : ""}`} id="card-pm">
             <div className="clist-top" onClick={() => toggle("pm")}>
               <div className="clist-left">
-                <div className="clist-icon">📋</div>
+                <div className="clist-icon">{t("📋")}</div>
                 <div className="clist-title-block">
-                  <h3>Project Management for Beginners</h3>
-                  <p>You will manage projects with clarity, not chaos.</p>
+                  <h3>{t("Project Management for Beginners")}</h3>
+                  <p>{t("You will manage projects with clarity, not chaos.")}</p>
                 </div>
               </div>
               <div className="clist-right">
-                <span className="price">TBA</span>
-                <span className="badge badge-soon">Coming Soon</span>
-                <span className="clist-chevron">⌄</span>
+                <span className="price">{t("TBA")}</span>
+                <span className="badge badge-soon">{t("Coming Soon")}</span>
+                <span className="clist-chevron">{t("⌄")}</span>
               </div>
             </div>
             <div className="clist-body">
               <div className="clist-body-inner">
-                <p className="clist-desc">Know the frameworks, do the planning, become the person teams rely on, have the career that reflects it. No jargon. No confusion. Details coming soon.</p>
+                <p className="clist-desc">{t("Know the frameworks, do the planning, become the person teams rely on, have the career that reflects it. No jargon. No confusion. Details coming soon.")}</p>
                 <div className="clist-action">
-                  <button className="btn-waitlist" onClick={() => go("/courses/pm")}>Join Waitlist</button>
+                  <button className="btn-waitlist" onClick={() => go("/courses/pm")}>{t("Join Waitlist")}</button>
                 </div>
               </div>
             </div>

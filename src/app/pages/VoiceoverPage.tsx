@@ -1,9 +1,11 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useNavigate } from "react-router";
 import Nav from "../components/Nav";
 import Footer from "../components/Footer";
 <img src="/logo.png" />
 
 export default function VoiceoverPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   return (
@@ -16,18 +18,18 @@ export default function VoiceoverPage() {
           <path d="M168 0 C118 70,58 110,78 190 C98 270,198 300,178 390 C158 480,78 510,98 550 L300 550 L300 0 Z" fill="none" stroke="#721CB8" strokeWidth="1.5" opacity="0.6"/>
         </svg>
         <div className="detail-hero-inner">
-          <button className="detail-back" onClick={() => { navigate("/courses"); window.scrollTo({ top: 0 }); }}>← Back to Courses</button>
-          <div className="eyebrow">Professional Voiceover</div>
-          <h1>Turn your voice into<br />an <em>income stream.</em></h1>
-          <p className="detail-hero-sub">Know the industry, do the recordings, become the talent, have the clients. Built for creatives ready to monetise what they already have.</p>
+          <button className="detail-back" onClick={() => { navigate("/courses"); window.scrollTo({ top: 0 }); }}>{t("← Back to Courses")}</button>
+          <div className="eyebrow">{t("Professional Voiceover")}</div>
+          <h1>{t("Turn your voice into")}<br />{t("an ")}<em>{t("income stream.")}</em></h1>
+          <p className="detail-hero-sub">{t("Know the industry, do the recordings, become the talent, have the clients. Built for creatives ready to monetise what they already have.")}</p>
         </div>
       </section>
 
       <div className="coming-detail">
-        <div className="coming-detail-icon">🎙️</div>
-        <h2>This course is coming soon.</h2>
-        <p>We are building something great. Drop your email below and be the first to know when Professional Voiceover launches — including early bird pricing.</p>
-        <button className="btn-start">Join the Waitlist →</button>
+        <div className="coming-detail-icon">{t("🎙️")}</div>
+        <h2>{t("This course is coming soon.")}</h2>
+        <p>{t("We are building something great. Drop your email below and be the first to know when Professional Voiceover launches — including early bird pricing.")}</p>
+        <button className="btn-start">{t("Join the Waitlist →")}</button>
       </div>
 
       <Footer />
