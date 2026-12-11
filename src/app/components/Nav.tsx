@@ -1,51 +1,41 @@
-import { useState } from "react";
-import { useNavigate, useLocation } from "react-router";
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
+import Brand from '../design/Brand';
 
 export default function Nav() {
-  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  const isActive = (path: string) => location.pathname === path;
-
-  const go = (path: string) => {
-    navigate(path);
-    setMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  return (
-    <nav>
-      <div className="nav-logo" onClick={() => go("/")}>
-        <img src="/logo.png" alt="Tall Bridge Institute" />
-        <div>
-          <div className="nav-logo-text">Tall Bridge<span>.</span></div>
-          <span className="nav-logo-sub">Institute</span>
-        </div>
-      </div>
-
-      <ul className={`nav-links${menuOpen ? " open" : ""}`}>
-        <li><a onClick={() => go("/")} className={isActive("/") ? "active" : ""}>Home</a></li>
-        <li><a onClick={() => go("/courses")} className={isActive("/courses") ? "active" : ""}>Courses</a></li>
-        <li><a onClick={() => go("/organisation")} className={isActive("/organisation") ? "active" : ""}>For Organisations</a></li>
-        <li><a onClick={() => go("/about")} className={isActive("/about") ? "active" : ""}>About</a></li>
-      </ul>
-
-      <button
-        className={`nav-mobile-toggle${menuOpen ? " open" : ""}`}
-        id="mobile-nav-toggle"
-        aria-label="Toggle menu"
-        aria-expanded={menuOpen}
-        onClick={() => setMenuOpen(!menuOpen)}
-      >
-        <span className="bar"></span>
-        <span className="bar"></span>
-        <span className="bar"></span>
+  useEffect(() => { setOpen(false); }, [location.pathname, location.search, location.hash]);
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1061px)');
+    const close = () => setOpen(false);
+    wide.addEventListener('change', close);
+    return () => wide.removeEventListener('change', close);
+  }, []);
+  return <div className="tb-design">
+    <header className="header tb-header" onKeyDown={event => {
+      if (event.key === 'Escape' && open) { setOpen(false); trigger.current?.focus(); }
+    }}>
+      <Brand />
+      <button ref={trigger} className="menu-toggle" type="button" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(value => !value)}>
+        <span className="hamburger" aria-hidden="true" /><span>Menu</span>
       </button>
-
-      <div className="nav-auth">
-        <a onClick={() => go("/auth")} className="btn-ghost" style={{ cursor: "pointer" }}>Signup/Login</a>
-      </div>
-    </nav>
-  );
+      <nav className="site-menu" id="site-menu" aria-label="Main navigation" onClick={event => {
+        if ((event.target as HTMLElement).closest('a')) setOpen(false);
+      }}>
+        <div className="nav-group">
+          <NavLink to="/" end>Home</NavLink>
+          <NavLink to="/tutors">Tutors</NavLink>
+          <NavLink to="/kids">Kids</NavLink>
+          <NavLink to="/business">Business</NavLink>
+          <Link to="/#our-formula">Our Formula</Link>
+        </div>
+        <div className="nav-group nav-actions">
+          <Link className="sign-up" to="/auth?mode=signup">Sign up</Link>
+          <Link to="/auth?mode=login">Log in</Link>
+        </div>
+      </nav>
+    </header>
+  </div>;
 }

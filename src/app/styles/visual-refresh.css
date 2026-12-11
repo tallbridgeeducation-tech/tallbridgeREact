@@ -1,0 +1,42 @@
+/* Shared refinements, including legacy course/account/checkout surfaces. */
+.tb-design { color: #2d193f; font-family: 'DM Sans', Arial, sans-serif; color-scheme: light; }
+.tb-design [hidden] { display: none !important; }
+.tb-design .tb-header { gap: clamp(16px, 3vw, 50px); }
+.tb-design .tb-header .brand { color: #2d193f; }
+.tb-design .site-menu [aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+.tb-design .media { background-position: center; background-size: cover; }
+.tb-design .media::before { content: ''; position: absolute; inset: 0; background: inherit; filter: blur(26px) brightness(.66); transform: scale(1.09); }
+.tb-design .media video { object-fit: contain; }
+.tb-design .site-footer nav { display: block; position: static; padding: 10px 0 0; }
+.tb-design .lizzy-header > button { margin-left: auto; }
+.tb-design .lizzy-dialog::backdrop { background: #21122960; }
+.tb-design .zone-label { display: grid; gap: 6px; margin: 14px 0 22px; font-weight: 700; }
+.tb-design .zone-label select { max-width: 100%; min-height: 44px; border: 1px solid #c8bacc; border-radius: 8px; background: white; color: #302039; padding: 8px; font: inherit; }
+.tb-design .time-panel .tutor-button { margin-top: 15px; }
+.tb-design .booking-review dl { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 2fr); gap: 12px; }
+.tb-design .booking-review dd { margin: 0; }
+.tb-design .booking-review dt { font-weight: 700; }
+.tb-design .course-invitation { padding: clamp(22px, 4vw, 40px); background: #f3eafc; border-radius: 18px; box-sizing: border-box; }
+.tb-design .course-invitation p { line-height: 1.6; }
+.tb-legacy { --lime: #dfff67; --persian: #33224a; --grape: #5b376e; --amethyst: #9272b2; --lp: #f3eafc; min-height: 100vh; color: #33224a; background: #fcfaf6; font-family: 'DM Sans', Arial, sans-serif; }
+.tb-legacy :is(h1, h2, .section-h2, .auth-brand-heading, .auth-form-heading, .nav-logo-text):not(:where(.tb-design, .tb-design *)) { font-family: Newsreader, Georgia, serif; font-weight: 500; }
+.tb-legacy :is(.hero, .courses-hero, .detail-hero, .dash-hero) { background: #33224a; }
+.tb-legacy :is(.hero-wave, .courses-hero-wave, .detail-hero-wave, .auth-brand-wave, .dash-hero-wave) { opacity: .15; }
+.tb-legacy :is(.btn-ghost, .btn-dark, .btn-lime, .btn-outline-lime, .btn-start, .btn-waitlist, .btn-auth-submit, .btn-google, .btn-pay, .btn-pay-now) { border-radius: 9px; min-height: 44px; }
+.tb-legacy :is(.course-card, .clist-card, .pricing-card, .testi-card, .pay-card, .dash-course-card, .dash-account-card, .dash-help-card) { border-radius: 16px; overflow: hidden; border-color: #e2dbe4; box-shadow: 0 5px 24px #34203e08; }
+.tb-legacy :is(.course-top, .dash-course-top, .pricing-card-top, .pay-card-top, .auth-brand) { background: #33224a; }
+.tb-legacy :is(.auth-form-panel, .pay-main, .dash-main, .courses-main, .detail-body) { background: #fcfaf6; }
+.tb-legacy .auth-form-inner { padding: clamp(22px, 4vw, 40px); border: 1px solid #e4dce8; border-radius: 16px; background: white; }
+.tb-legacy :is(.field-group input, .otp-box) { border-radius: 8px; }
+.tb-legacy .section-h2 em { border-bottom: 0; }
+.tb-legacy .auth-brand { color: #fffaf4; }
+.tb-legacy .dash-modules { background: white; }
+.tb-legacy .dash-module-item { border-color: #e6dce9; }
+@media (max-width: 1060px) {
+  .tb-design .header.tb-header { justify-content: space-between; }
+}
+@media (max-width: 640px) {
+  .tb-legacy .auth-form-inner { padding: 22px 18px; }
+  .tb-design .schedule-dialog { padding: 22px 16px; }
+  .tb-design .booking-review dl { grid-template-columns: minmax(70px, 1fr) minmax(0, 2fr); }
+}
