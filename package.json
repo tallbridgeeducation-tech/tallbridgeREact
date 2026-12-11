@@ -6,7 +6,8 @@
   "packageManager": "pnpm@11.6.0",
   "scripts": {
     "dev": "vite --config vite.config.ts",
-    "build": "vite build"
+    "build": "vite build",
+    "test:language": "node scripts/test-language.mjs"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
@@ -74,6 +75,7 @@
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "4.7.0",
+    "jsdom": "26.1.0",
     "tailwindcss": "4.1.12",
     "vite": "^6.4.3"
   }

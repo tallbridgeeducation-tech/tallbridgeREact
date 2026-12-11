@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { db } from "../lib/supabase";
@@ -20,6 +21,7 @@ function getPasswordStrength(val: string) {
 }
 
 export default function ResetPasswordPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [invalidLink, setInvalidLink] = useState(false);
@@ -90,19 +92,19 @@ export default function ResetPasswordPage() {
           <path d="M170 0 C120 100,60 160,80 270 C100 380,220 420,200 550 C180 680,80 730,100 800 L300 800 L300 0 Z" fill="none" stroke="#721CB8" strokeWidth="1.5" opacity="0.3"/>
         </svg>
         <a className="auth-brand-logo" onClick={() => navigate("/")} style={{ cursor: "pointer" }}>
-          <img src="/logo.png" alt="Tall Bridge Institute" />
+          <img src="/logo.png" alt={t("Tall Bridge Institute")} />
           <div>
-            <div className="auth-brand-logo-text">Tall Bridge<span>.</span></div>
-            <span className="auth-brand-logo-sub">Institute</span>
+            <div className="auth-brand-logo-text">{t("Tall Bridge")}<span>{t(".")}</span></div>
+            <span className="auth-brand-logo-sub">{t("Institute")}</span>
           </div>
         </a>
         <div className="auth-brand-body">
           <div>
-            <h2 className="auth-brand-heading">Choose a new <em>password.</em></h2>
-            <p className="auth-brand-sub">Make it strong. {"You'll"} use it every time you log in to your Tall Bridge account.</p>
+            <h2 className="auth-brand-heading">{t("Choose a new ")}<em>{t("password.")}</em></h2>
+            <p className="auth-brand-sub">{t("Make it strong. ")}{t("You'll")}{t(" use it every time you log in to your Tall Bridge account.")}</p>
           </div>
         </div>
-        <div className="auth-brand-footer"><p>Know, Do, Be, Have... More.</p></div>
+        <div className="auth-brand-footer"><p>{t("Know, Do, Be, Have... More.")}</p></div>
       </div>
 
       {/* Right form panel */}
@@ -116,38 +118,36 @@ export default function ResetPasswordPage() {
                   <path d="M5 12l5 5L20 7" stroke="#96D74C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </div>
-              <h3>Password updated!</h3>
-              <p>Your password has been changed successfully. Taking you to log in...</p>
+              <h3>{t("Password updated!")}</h3>
+              <p>{t("Your password has been changed successfully. Taking you to log in...")}</p>
             </div>
           ) : invalidLink ? (
             <div style={{ textAlign: "center", padding: "2rem 0" }}>
-              <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>⚠️</div>
-              <h2 className="auth-form-heading">Link expired.</h2>
-              <p className="auth-form-sub">This reset link is invalid or has expired. Reset links are only valid for 60 minutes.</p>
+              <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>{t("⚠️")}</div>
+              <h2 className="auth-form-heading">{t("Link expired.")}</h2>
+              <p className="auth-form-sub">{t("This reset link is invalid or has expired. Reset links are only valid for 60 minutes.")}</p>
               <button
                 className="btn-auth-submit lime"
                 style={{ marginTop: "1.5rem" }}
                 onClick={() => navigate("/forgot-password")}
-              >
-                Request a new link →
-              </button>
+              >{t("Request a new link →")}</button>
             </div>
           ) : !ready ? (
             <div style={{ textAlign: "center", padding: "3rem 0" }}>
               <div className="spinner" style={{ margin: "0 auto 1rem" }}></div>
-              <p className="auth-form-sub">Verifying your reset link...</p>
+              <p className="auth-form-sub">{t("Verifying your reset link...")}</p>
             </div>
           ) : (
             <>
-              <h2 className="auth-form-heading">New <em>password.</em></h2>
-              <p className="auth-form-sub">Choose a strong password for your account.</p>
+              <h2 className="auth-form-heading">{t("New ")}<em>{t("password.")}</em></h2>
+              <p className="auth-form-sub">{t("Choose a strong password for your account.")}</p>
 
               <form className="auth-form" noValidate onSubmit={handleSubmit} style={{ marginTop: "1.5rem" }}>
                 <div className="field-group">
-                  <label>New password</label>
+                  <label>{t("New password")}</label>
                   <input
                     type="password"
-                    placeholder="At least 8 characters"
+                    placeholder={t("At least 8 characters")}
                     value={password}
                     onChange={e => { setPassword(e.target.value); setFieldErr(f => ({ ...f, pass: "" })); }}
                     className={fieldErr.pass ? "error" : ""}
@@ -157,28 +157,28 @@ export default function ResetPasswordPage() {
                   <div className="password-strength">
                     <div className="password-strength-bar" style={{ width: strength.width, background: strength.bg }}></div>
                   </div>
-                  {strength.label && <div className="password-strength-label" style={{ color: strength.bg }}>{strength.label}</div>}
-                  {fieldErr.pass && <span className="field-error visible">{fieldErr.pass}</span>}
+                  {strength.label && <div className="password-strength-label" style={{ color: strength.bg }}>{t(strength.label)}</div>}
+                  {fieldErr.pass && <span className="field-error visible">{t(fieldErr.pass)}</span>}
                 </div>
 
                 <div className="field-group">
-                  <label>Confirm new password</label>
+                  <label>{t("Confirm new password")}</label>
                   <input
                     type="password"
-                    placeholder="Repeat your new password"
+                    placeholder={t("Repeat your new password")}
                     value={confirm}
                     onChange={e => { setConfirm(e.target.value); setFieldErr(f => ({ ...f, confirm: "" })); }}
                     className={fieldErr.confirm ? "error" : ""}
                     autoComplete="new-password"
                   />
-                  {fieldErr.confirm && <span className="field-error visible">{fieldErr.confirm}</span>}
+                  {fieldErr.confirm && <span className="field-error visible">{t(fieldErr.confirm)}</span>}
                 </div>
 
                 <button type="submit" className="btn-auth-submit lime" disabled={loading}>
-                  {loading ? "Updating..." : "Set new password →"}
+                  {t(loading ? "Updating..." : "Set new password →")}
                 </button>
 
-                {error && <div className="auth-form-error visible">{error}</div>}
+                {error && <div className="auth-form-error visible">{t(error)}</div>}
               </form>
             </>
           )}

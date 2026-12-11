@@ -1,11 +1,13 @@
+import { useLanguage } from './i18n/LanguageProvider';
 import { useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router';
+import { Routes, Route, Navigate, useLocation } from 'react-router';
 import '../styles/fonts.css';
 import './styles/legacy-scoped.css';
 import './styles/education.css';
 import './styles/visual-refresh.css';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import HomePage from './pages/HomePage';
+import PrivacyPage from './pages/PrivacyPage';
 import CoursesPage from './pages/CoursesPage';
 import ESLPage from './pages/ESLPage';
 import VoiceoverPage from './pages/VoiceoverPage';
@@ -22,8 +24,12 @@ import RouteEffects from './design/RouteEffects';
 import Lizzy from './design/Lizzy';
 import Nav from './components/Nav';
 import Footer from './components/Footer';
+import { AccountLanguageMenu } from './i18n/LanguageSelector';
 
-function Legacy({ children }: { children: ReactNode }) { return <div className="tb-legacy">{children}</div>; }
+function Legacy({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <div className="tb-legacy">{['/auth', '/forgot-password', '/reset-password', '/payment', '/dashboard'].includes(pathname) && <AccountLanguageMenu />}{children}</div>;
+}
 
 // Keep source-design links working through the original SPA router.
 function DesignLinkRedirect() {
@@ -41,12 +47,15 @@ function DesignLinkRedirect() {
   return <Navigate replace to={`${target}${params.size ? '?' + params : ''}${hash}`} />;
 }
 
-function NotFound() { return <div className="tb-design"><Nav /><main className="tutor-main"><h1>Page not found</h1><p>Use the menu to explore Tall Bridge.</p></main><Footer /></div>; }
+function NotFound() {
+  const { t } = useLanguage(); return <div className="tb-design"><Nav /><main className="tutor-main"><h1>{t("Page not found")}</h1><p>{t("Use the menu to explore Tall Bridge.")}</p></main><Footer /></div>; }
 
 export default function App() {
   useEffect(() => { injectSpeedInsights(); }, []);
-  return <BrowserRouter><RouteEffects /><Routes>
+  return <><RouteEffects /><Routes>
     <Route path="/" element={<HomePage />} />
+    <Route path="/privacy" element={<PrivacyPage />} />
+    <Route path="/privacy.html" element={<PrivacyPage />} />
     <Route path="/kids" element={<KidsPage />} />
     <Route path="/business" element={<BusinessPage />} />
     <Route path="/tutors" element={<TutorsPage />} />
@@ -66,5 +75,5 @@ export default function App() {
     <Route path="/dashboard" element={<Legacy><DashboardPage /></Legacy>} />
     {['index', 'kids', 'business', 'tutors', 'kids-tutors', 'account', 'student'].map(page => <Route key={page} path={`/${page}.html`} element={<DesignLinkRedirect />} />)}
     <Route path="*" element={<NotFound />} />
-  </Routes><Lizzy /></BrowserRouter>;
+  </Routes><Lizzy /></>;
 }

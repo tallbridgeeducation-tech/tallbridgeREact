@@ -1,14 +1,20 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import Brand from '../design/Brand';
+import LanguageSelector from '../i18n/LanguageSelector';
 
 export default function Nav() {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const location = useLocation();
-  useEffect(() => { setOpen(false); }, [location.pathname, location.search, location.hash]);
+  const routeParams = new URLSearchParams(location.search);
+  routeParams.delete('lang');
+  const routeKey = `${location.pathname}?${routeParams}${location.hash}`;
+  useEffect(() => { setOpen(false); }, [routeKey]);
   useEffect(() => {
-    const wide = window.matchMedia('(min-width: 1061px)');
+    const wide = window.matchMedia('(min-width: 1281px)');
     const close = () => setOpen(false);
     wide.addEventListener('change', close);
     return () => wide.removeEventListener('change', close);
@@ -19,21 +25,22 @@ export default function Nav() {
     }}>
       <Brand />
       <button ref={trigger} className="menu-toggle" type="button" aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen(value => !value)}>
-        <span className="hamburger" aria-hidden="true" /><span>Menu</span>
+        <span className="hamburger" aria-hidden="true" /><span>{t("Menu")}</span>
       </button>
-      <nav className="site-menu" id="site-menu" aria-label="Main navigation" onClick={event => {
+      <nav className="site-menu" id="site-menu" aria-label={t("Main navigation")} onClick={event => {
         if ((event.target as HTMLElement).closest('a')) setOpen(false);
       }}>
         <div className="nav-group">
-          <NavLink to="/" end>Home</NavLink>
-          <NavLink to="/tutors">Tutors</NavLink>
-          <NavLink to="/kids">Kids</NavLink>
-          <NavLink to="/business">Business</NavLink>
-          <Link to="/#our-formula">Our Formula</Link>
+          <NavLink to="/" end>{t("Home")}</NavLink>
+          <NavLink to="/tutors">{t("Tutors")}</NavLink>
+          <NavLink to="/kids">{t("Kids")}</NavLink>
+          <NavLink to="/business">{t("Business")}</NavLink>
+          <Link to="/#our-formula">{t("Our Formula")}</Link>
         </div>
         <div className="nav-group nav-actions">
-          <Link className="sign-up" to="/auth?mode=signup">Sign up</Link>
-          <Link to="/auth?mode=login">Log in</Link>
+          <LanguageSelector />
+          <Link className="sign-up" to="/auth?mode=signup">{t("Sign up")}</Link>
+          <Link to="/auth?mode=login">{t("Log in")}</Link>
         </div>
       </nav>
     </header>

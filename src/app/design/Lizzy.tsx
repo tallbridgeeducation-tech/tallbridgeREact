@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { supportHref } from '../components/Footer';
@@ -12,8 +13,32 @@ const words = [
   ['patient', 'able to wait or keep trying calmly', 'I was patient while my friend found the right word.'],
   ['imagine', 'to picture something in your mind', 'Imagine a lizard who can talk!'],
 ];
+// Match supported topics in the visitor's language; replies remain canonical
+// messages so an open conversation can be retranslated without losing history.
+export function normaliseQuestion(value: string): string {
+  const intents: [RegExp, string][] = [
+    [/palabra del día|mot du jour|wort des tages|كلمة اليوم|每日一词|今日单词/u, 'word of the day'],
+    [/contraseña|mot de passe|passwort|كلمة المرور|密码/u, 'password'],
+    [/iniciar sesión|connexion|anmelden|تسجيل الدخول|登录/u, 'login'],
+    [/reembolso|remboursement|erstattung|استرداد|退款/u, 'refund'],
+    [/pago|paiement|zahlung|دفع|付款|支付/u, 'payment problem'],
+    [/ayuda|soporte|assistance|aide|hilfe|دعم|مساعدة|支持|客服/u, 'support'],
+    [/niñ[oa]s?|enfants?|kinder?|أطفال|طفل|儿童|孩子/u, 'kids'],
+    [/empresa|equipo|entreprise|équipe|unternehmen|geschäft|فريق|شركة|企业|团队/u, 'business'],
+    [/curso|cours|kurs|دور[ةات]|课程/u, 'course'],
+    [/reserv|essai|buchen|probestunde|حجز|تجريبية|预约|试听/u, 'trial'],
+    [/tutor|profesor|professeur|lehrer|معلم|مدرس|老师|导师/u, 'tutor'],
+    [/panel|tableau de bord|fortschritt|لوحة|تقدم|进度|仪表板/u, 'dashboard'],
+    [/hola|bonjour|salut|hallo|مرحبا|أهلا|你好|您好/u, 'hello'],
+    [/practicar|pratiquer|üben|ممارسة|تدريب|练习/u, 'practice'],
+    [/triste|fatigué|traurig|müde|حزين|متعب|难过|疲倦/u, 'sad'],
+    [/hoy|aujourd’hui|aujourd'hui|heute|اليوم|今天/u, 'today'],
+  ];
+  for (const [pattern, intent] of intents) if (pattern.test(value)) return intent;
+  return value;
+}
 function reply(input: string): Omit<Message, 'speaker'> {
-  const text = input.trim().toLowerCase();
+  const text = normaliseQuestion(input.trim().toLowerCase());
   const word = text.match(/^(?:define |meaning of |what does )([a-z]{2,30})(?: mean)?[?.!]?$/)?.[1];
   if (word) {
     const entry = words.find(item => item[0] === word);
@@ -38,6 +63,7 @@ function reply(input: string): Omit<Message, 'speaker'> {
 }
 
 export default function Lizzy() {
+  const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -47,15 +73,15 @@ export default function Lizzy() {
   useEffect(() => { dialog.current?.close(); }, [pathname]);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages]);
   return <div className="tb-design"><div className="lizzy-widget">
-    <button ref={launcher} className="lizzy-launch" aria-label="Chat with Lizzy" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}><img src="/media/lizzy.webp" width="80" height="80" alt="" /></button>
+    <button ref={launcher} className="lizzy-launch" aria-label={t("Chat with Lizzy")} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}><img src="/media/lizzy.webp" width="80" height="80" alt="" /></button>
     <dialog ref={dialog} className="lizzy-dialog" aria-labelledby="lizzy-title" onClose={() => launcher.current?.focus()}>
-      <header className="lizzy-header"><img src="/media/lizzy.webp" width="34" height="40" alt="" /><h2 id="lizzy-title">Chat with Lizzy</h2><button aria-label="Close Lizzy chat" onClick={() => dialog.current?.close()}>×</button></header>
-      <div ref={log} className="lizzy-log" role="log" aria-label="Chat messages" aria-live="polite">{messages.map((message, index) => <p className={message.speaker === 'Lizzy' ? 'lizzy-reply' : 'lizzy-user'} key={index}><strong>{message.speaker}</strong>{message.text}{message.to && <> <Link to={message.to}>{message.label}</Link></>}</p>)}</div>
+      <header className="lizzy-header"><img src="/media/lizzy.webp" width="34" height="40" alt="" /><h2 id="lizzy-title">{t("Chat with Lizzy")}</h2><button aria-label={t("Close Lizzy chat")} onClick={() => dialog.current?.close()}>{t("×")}</button></header>
+      <div ref={log} className="lizzy-log" role="log" aria-label={t("Chat messages")} aria-live="polite">{messages.map((message, index) => <p className={message.speaker === 'Lizzy' ? 'lizzy-reply' : 'lizzy-user'} key={index}><strong>{t(message.speaker)}</strong>{message.speaker === 'You' ? <span translate="no" dir="auto">{message.text}</span> : t(message.text)}{message.to && <> <Link to={message.to}>{t(message.label)}</Link></>}</p>)}</div>
       <form className="lizzy-form" onSubmit={event => {
         event.preventDefault(); const value = input.trim(); if (!value) return;
         setMessages(current => [...current, { speaker: 'You', text: value }, { speaker: 'Lizzy', ...reply(value) }]); setInput('');
-      }}><label className="lizzy-sr-only" htmlFor="lizzy-message">Message Lizzy</label><input id="lizzy-message" value={input} onChange={event => setInput(event.target.value)} placeholder="Type your question" maxLength={220} required /><button type="submit">Send</button></form>
-      <p className="lizzy-note">Scripted answers and English practice.</p><div className="lizzy-prompts"><a className="lizzy-support" href={supportHref}>Get support on WhatsApp</a><a className="lizzy-support" href="https://u.wechat.com/kOFqnC5POulkkILJzpvz464?s=4">Get support on WeChat</a></div>
+      }}><label className="lizzy-sr-only" htmlFor="lizzy-message">{t("Message Lizzy")}</label><input id="lizzy-message" value={input} onChange={event => setInput(event.target.value)} placeholder={t("Type your question")} maxLength={220} required /><button type="submit">{t("Send")}</button></form>
+      <p className="lizzy-note">{t("Scripted answers and English practice.")}</p><div className="lizzy-prompts"><a className="lizzy-support" href={supportHref}>{t("Get support on WhatsApp")}</a><a className="lizzy-support" href="https://u.wechat.com/kOFqnC5POulkkILJzpvz464?s=4">{t("Get support on WeChat")}</a></div>
     </dialog>
   </div></div>;
 }
