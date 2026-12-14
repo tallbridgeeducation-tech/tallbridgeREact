@@ -1,12 +1,13 @@
 import { useLanguage } from './i18n/LanguageProvider';
 import { useEffect, type ReactNode } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router';
+import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router';
 import '../styles/fonts.css';
 import './styles/legacy-scoped.css';
 import './styles/education.css';
 import './styles/visual-refresh.css';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import HomePage from './pages/HomePage';
+import SignupPage from './onboarding/SignupPage';
 import PrivacyPage from './pages/PrivacyPage';
 import CoursesPage from './pages/CoursesPage';
 import ESLPage from './pages/ESLPage';
@@ -50,6 +51,11 @@ function DesignLinkRedirect() {
 function NotFound() {
   const { t } = useLanguage(); return <div className="tb-design"><Nav /><main className="tutor-main"><h1>{t("Page not found")}</h1><p>{t("Use the menu to explore Tall Bridge.")}</p></main><Footer /></div>; }
 
+function AuthEntry() {
+  const [params] = useSearchParams();
+  return params.get('mode') === 'signup' && !params.get('course') ? <SignupPage /> : <Legacy><AuthPage /></Legacy>;
+}
+
 export default function App() {
   useEffect(() => { injectSpeedInsights(); }, []);
   return <><RouteEffects /><Routes>
@@ -68,7 +74,8 @@ export default function App() {
     <Route path="/courses/pm" element={<Legacy><PMPage /></Legacy>} />
     <Route path="/organisation" element={<BusinessPage />} />
     <Route path="/about" element={<Navigate to="/#about" replace />} />
-    <Route path="/auth" element={<Legacy><AuthPage /></Legacy>} />
+    <Route path="/auth" element={<AuthEntry />} />
+    <Route path="/signup" element={<SignupPage />} />
     <Route path="/forgot-password" element={<Legacy><ForgotPasswordPage /></Legacy>} />
     <Route path="/reset-password" element={<Legacy><ResetPasswordPage /></Legacy>} />
     <Route path="/payment" element={<Legacy><PaymentPage /></Legacy>} />

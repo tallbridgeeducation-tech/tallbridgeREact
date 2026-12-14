@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n/LanguageProvider';
 
 export default function RouteEffects() {
   const { t } = useLanguage();
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
   useEffect(() => {
     const titles: Record<string, string> = {
       '/': 'English that fits your world', '/kids': 'English for Kids',
@@ -12,12 +12,13 @@ export default function RouteEffects() {
       '/kids/tutors': 'Kids Tutors', '/courses': 'Professional courses',
       '/courses/esl': 'ESL Online Teaching', '/courses/voiceover': 'Professional Voiceover',
       '/courses/pm': 'Project Management for Beginners', '/organisation': 'Team training',
-      '/auth': 'Log in', '/forgot-password': 'Forgot your password?',
+      '/auth': 'Log in', '/signup': 'Sign up', '/forgot-password': 'Forgot your password?',
       '/reset-password': 'New password', '/payment': 'Secure Checkout',
       '/dashboard': 'My Dashboard', '/privacy': 'Privacy Policy', '/privacy.html': 'Privacy Policy',
     };
-    if (titles[pathname]) document.title = `${t(titles[pathname])} | Tall Bridge Education`;
-  }, [pathname, t]);
+    const pageTitle = pathname === '/auth' && new URLSearchParams(search).get('mode') === 'signup' ? 'Sign up' : titles[pathname];
+    if (pageTitle) document.title = `${t(pageTitle)} | Tall Bridge Education`;
+  }, [pathname, search, t]);
   useEffect(() => {
     // Account callbacks own their hash (including OAuth/recovery tokens).
     if (['/auth', '/reset-password', '/forgot-password', '/payment'].includes(pathname)) return;

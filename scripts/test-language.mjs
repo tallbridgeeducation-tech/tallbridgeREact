@@ -82,7 +82,7 @@ function missingText() {
   const names = new Set(['Tall Bridge', 'Tall Bridge Institute', 'Institute', 'EDUCATION', 'Lizzy',
     'Nina Bello','Eli Santos','Amina Okafor','Leo Reid','Mia Tan','Sam Peters','Aya James','Rory Chen','Zuri Green',
     'Maya Bennett','Sofia Rivera','Daniel Okoro','Alex Morgan','Marcus Lee','Chisom A.','Emmanuel G.','Aderonke P.',
-    'Ada','Okafor','curious','brave','giggle','wonder','cheerful','patient','imagine','UTC']);
+    'TEFL','TESOL','CELTA','DELTA','TOEFL','IELTS','Ada','Okafor','curious','brave','giggle','wonder','cheerful','patient','imagine','UTC']);
   const missing = new Set();
   function inspect(value) {
     const key = value.trim().replace(/\s+/g, ' ');
@@ -95,7 +95,7 @@ function missingText() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (!node.parentElement?.closest('script,style,[translate="no"],.lizzy-user')) inspect(node.textContent);
+    if (!node.parentElement?.closest('script,style,[translate="no"],.lizzy-user,#country')) inspect(node.textContent);
   }
   for (const element of document.querySelectorAll('[aria-label],[placeholder],[alt],[title]')) {
     if (element.closest('[translate="no"]')) continue;
@@ -119,7 +119,7 @@ try {
     check(t('  Language  ').startsWith('  '), 'Surrounding spacing is retained');
     check(t('<img src=x onerror=alert(1)>') === '<img src=x onerror=alert(1)>', 'Unknown content remains plain text');
   }
-  const routes = ['/', '/kids', '/business', '/tutors', '/kids/tutors', '/tutors/maya', '/kids/tutors/nina',
+  const routes = ['/signup', '/signup?role=learner', '/signup?role=tutor', '/', '/kids', '/business', '/tutors', '/kids/tutors', '/tutors/maya', '/kids/tutors/nina',
     '/courses', '/courses/esl', '/courses/voiceover', '/courses/pm', '/auth?mode=login', '/auth?mode=signup',
     '/forgot-password', '/reset-password', '/privacy', '/does-not-exist'];
   const coverage = {};

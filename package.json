@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite --config vite.config.ts",
     "build": "vite build",
-    "test:language": "node scripts/test-language.mjs"
+    "test:language": "node scripts/test-language.mjs",
+    "test:onboarding": "node scripts/test-onboarding.mjs && node scripts/test-onboarding-database.mjs"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
@@ -71,6 +72,7 @@
     "vaul": "1.1.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.14",
     "@tailwindcss/vite": "4.1.12",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",

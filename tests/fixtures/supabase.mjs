@@ -9,6 +9,7 @@ export function createClient() {
         queueMicrotask(() => { if (active) callback('INITIAL_SESSION', globalThis.__testSession || null); });
         return { data: { subscription: { unsubscribe() { active = false; } } } };
       },
+      getUser: async () => ({ data: { user: globalThis.__testSession?.user || null }, error: null }),
       getSession: async () => ({ data: { session: globalThis.__testSession || null }, error: null }),
       signInWithPassword: async () => ({ error: { message: 'Invalid login credentials' } }),
       signOut: async () => result(),

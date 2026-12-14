@@ -38,6 +38,8 @@ export default function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = (searchParams.get("mode") || "login") as Tab;
   const course = searchParams.get("course") || "";
+  const requestedOnboarding = searchParams.get('onboarding');
+  const onboardingRole = requestedOnboarding === 'learner' || requestedOnboarding === 'tutor' ? requestedOnboarding : null;
 
   const [tab, setTab] = useState<Tab>(mode);
   const [view, setView] = useState<View>("tabs");
@@ -86,7 +88,9 @@ export default function AuthPage() {
   };
 
   const redirectAfterAuth = () => {
-    if (course) {
+    if (onboardingRole) {
+      navigate(`/signup?role=${onboardingRole}`);
+    } else if (course) {
       navigate(`/payment?course=${course}`);
     } else {
       navigate("/dashboard");
@@ -102,7 +106,7 @@ export default function AuthPage() {
 
         if (session) {
           const pendingCourse = localStorage.getItem("tb_pending_course");
-          if (pendingCourse) {
+          if (pendingCourse && !onboardingRole) {
             localStorage.removeItem("tb_pending_course");
             navigate(`/payment?course=${pendingCourse}`);
           } else {
@@ -115,7 +119,7 @@ export default function AuthPage() {
           const { data: { session: retrySession } } = await db.auth.getSession();
           if (retrySession) {
             const pendingCourse = localStorage.getItem("tb_pending_course");
-            if (pendingCourse) {
+            if (pendingCourse && !onboardingRole) {
               localStorage.removeItem("tb_pending_course");
               navigate(`/payment?course=${pendingCourse}`);
             } else {
@@ -133,7 +137,7 @@ export default function AuthPage() {
       if (event === "SIGNED_IN" && session) {
         hasRedirected.current = true;
         const pendingCourse = localStorage.getItem("tb_pending_course");
-        if (pendingCourse) {
+        if (pendingCourse && !onboardingRole) {
           localStorage.removeItem("tb_pending_course");
           navigate(`/payment?course=${pendingCourse}`);
         } else {
@@ -160,7 +164,7 @@ export default function AuthPage() {
     setGoogleLoading(true);
     if (course) localStorage.setItem("tb_pending_course", course);
 
-    const redirectUrl = `${window.location.origin}/auth`;
+    const redirectUrl = `${window.location.origin}/auth${onboardingRole ? '?onboarding=' + onboardingRole : ''}`;
     const { error } = await db.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: redirectUrl },
