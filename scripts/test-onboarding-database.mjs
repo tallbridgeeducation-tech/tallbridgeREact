@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 const db = new PGlite();
 let checks = 0;
@@ -39,9 +39,30 @@ try {
     grant usage on schema auth,storage,public to anon,authenticated,service_role;
     grant select,insert,update,delete on storage.objects to anon,authenticated,service_role;
     grant execute on function auth.uid() to anon,authenticated,service_role;
-    create policy legacy_permissive on storage.objects for all to public using(true) with check(true);`);
-  await db.exec(await readFile('supabase/migrations/202612140001_onboarding.sql','utf8'));
+    create policy legacy_permissive on storage.objects for all to public using(true) with check(true);
+    alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
+  for (const name of (await readdir('supabase/migrations')).filter(name => name.endsWith('.sql')).sort()) {
+    await db.exec(await readFile(`supabase/migrations/${name}`,'utf8'));
+  }
   checks++;
+  const functions = (await db.query(`select n.nspname,p.proname,p.prosecdef,
+    has_function_privilege('anon',p.oid,'EXECUTE') as anonymous,
+    has_function_privilege('authenticated',p.oid,'EXECUTE') as applicant,
+    has_function_privilege('service_role',p.oid,'EXECUTE') as server
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname in ('public','onboarding_internal')
+      and p.proname in ('prepare_onboarding','submit_onboarding','onboarding_object_access','expired_onboarding','delete_expired_onboarding')`)).rows;
+  for (const fn of functions.filter(fn => fn.nspname === 'public')) {
+    const serverOnly = ['expired_onboarding','delete_expired_onboarding'].includes(fn.proname);
+    check(!fn.prosecdef && !fn.anonymous && fn.applicant === !serverOnly && fn.server === serverOnly,
+      `Public ${fn.proname} has only its intended callers despite broad default grants`);
+  }
+  for (const fn of functions.filter(fn => fn.nspname === 'onboarding_internal')) {
+    check(fn.prosecdef && fn.applicant && !fn.server && fn.anonymous === (fn.proname === 'onboarding_object_access'),
+      `Internal ${fn.proname} has explicit function privileges`);
+  }
+  check(functions.filter(fn => fn.nspname === 'public').length === 4 && functions.filter(fn => fn.nspname === 'onboarding_internal').length === 3,
+    'Privileged implementations are outside the public API schema');
   await db.query("insert into auth.users values($1,'parent@example.test',now()),($2,'other@example.test',now()),($3,'unverified@example.test',null)",[owner,other,unverified]);
   const bucket = (await db.query("select * from storage.buckets where id='onboarding-private'")).rows[0];
   check(bucket.public === false && Number(bucket.file_size_limit) === 50*1024*1024, 'Private bucket and size limit');
@@ -49,6 +70,10 @@ try {
   await denied(()=>prepare(learner), /Verified account required/);
   await actor(null,'anon');
   await denied(()=>prepare(learner), /permission denied/);
+  await denied(()=>db.query('select public.expired_onboarding()'), /permission denied/);
+  await denied(()=>db.query('select public.delete_expired_onboarding($1)',[owner]), /permission denied/);
+  check((await db.query("select onboarding_internal.onboarding_object_access('not-an-object',false) as allowed")).rows[0].allowed === false,
+    'The private Storage helper denies anonymous access');
   await actor(owner);
   await denied(()=>prepare({...learner,guardian:false}), /Guardian required/);
   await denied(()=>prepare({...learner,guardian_consent:false}), /Guardian permission required/);
@@ -98,6 +123,7 @@ try {
   await actor(other);
   check((await db.query("select * from storage.objects where bucket_id='onboarding-private'")).rows.length === 0, 'Cross-account document access remains denied');
   await denied(()=>db.query('select public.expired_onboarding()'), /permission denied/);
+  await denied(()=>db.query('select public.delete_expired_onboarding($1)',[application.id]), /permission denied/);
   await actor(null,'service_role');
   await db.query("update public.onboarding_submissions set status='rejected',decision_at=now()-interval '2 months' where id=$1",[application.id]);
   check((await db.query('select * from public.expired_onboarding()')).rows.length === 0, 'Retention does not delete within three calendar months');

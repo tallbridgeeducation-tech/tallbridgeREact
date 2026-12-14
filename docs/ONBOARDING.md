@@ -49,6 +49,10 @@ and policy version and leaves every application pending review.
    limit. It gives each owner six bounded document slots under UUID paths. RLS
    denies cross-account reads and updates, and restrictive Storage policies protect
    the bucket even if other buckets have permissive policies.
+   Public registration RPCs use `SECURITY INVOKER` wrappers; the implementations
+   that need privileged access live in `onboarding_internal`, outside the exposed
+   API schema. The private Storage policy helper returns only whether the current
+   account owns a planned slot. Anonymous requests always receive false.
 5. Final submission checks actual Storage metadata against every declared upload.
    Only then does the form say Received. Failed uploads retain selections in the
    open page; retries reuse the same application and cannot duplicate submissions.
@@ -104,12 +108,13 @@ Primary sources consulted:
 Collection is **off by default**. The preview explains that no details or files
 will be sent. Existing accounts/payment paths are independent of this gate.
 
-1. Review `supabase/migrations/202612140001_onboarding.sql` against the intended
-   Supabase project and apply it using the normal migration process. It creates
-   new onboarding tables/functions and a private bucket and does not alter the
-   existing payments table or auth configuration. It must run with an authorised
-   migration role, never an anonymous/browser credential. Existing migrations and
-   policies must be inspected in the actual project before applying.
+1. Review the three files in `supabase/migrations/` against the intended Supabase
+   project and apply missing migrations in order using the normal migration
+   process. They create new onboarding tables/functions and a private bucket,
+   explicitly restrict function grants, and isolate privileged implementations.
+   They do not alter the existing payments table or auth configuration. Use an
+   authorised migration role, never an anonymous/browser credential. The checked-in
+   versions match Supabase's applied history; do not rerun an applied version.
 2. Keep Supabase email confirmation enabled. Allow the site's production and
    approved preview `/signup` redirect URLs. Confirm the email template's code or
    confirmation-link behaviour with synthetic accounts.
@@ -129,19 +134,40 @@ will be sent. Existing accounts/payment paths are independent of this gate.
    failure, reviewer access and the retention job. No real IDs are needed for
    these tests.
 
-This session has not applied the migration, configured production secrets,
-collected documents or deployed the feature. A connected Supabase administrator
-is needed for the database setup. Browser visual review is pending: the available
-browser could not reach the development server.
+## Hosted setup status — 15 December 2026
+
+The three onboarding migrations have been applied to project
+`zpcbdutzazgfylxkjjag`. The private bucket, table RLS, function permissions and
+three-calendar-month expiry rules were verified on that database. Hosted
+functional checks passed using synthetic Auth/application rows inside a single
+rolled-back transaction; no test accounts, application records, emails or files
+were retained or sent. `scripts/onboarding-hosted-smoke.sql` contains that check
+for an authorised administrator to rerun as a whole file.
+
+Live verification found that the project's default privileges grant function
+execution directly to `anon`, `authenticated` and `service_role`. Revoking only
+`PUBLIC` did not remove those grants. The follow-up migrations explicitly revoke
+all four sources before granting the intended callers. Cleanup is server-only;
+registration wrappers are authenticated-only; privileged implementations are in
+the private schema. Local tests now reproduce these broad default privileges.
+The new function-access advisor findings cleared after the fix. The two
+pre-existing warnings (leaked-password protection disabled and `pg_net` in
+`public`) were left outside this onboarding change.
+
+Live collection remains disabled. Hosting secrets, the scheduled cleanup job,
+Auth/email redirect configuration and real email/file-API staging checks are
+still pending. The current Vercel connection cannot access the site's hosting
+team and reports no accessible teams. Desktop/mobile visual review is pending.
 
 ## Local verification
 
 - `pnpm run test:language`: 515 React/DOM language, route, state and copy checks.
 - `pnpm run test:onboarding`: form/auth/file/retry checks plus local PostgreSQL
-  migration, RLS, manifest, verification and retention checks.
+  migration, RLS, manifest, verification and retention checks (46 form/service
+  checks and 52 PostgreSQL checks).
 - `pnpm run build`: production build.
 
-The PostgreSQL tests run the migration on a disposable PGlite database with small
+The PostgreSQL tests run all migrations on a disposable PGlite database with small
 fixtures for Supabase's auth and storage schemas. They verify SQL behaviour but
 are not a test of the hosted Supabase API, delivery of real emails, physical file
 storage, malware scanning, real-world guardian authority or actual hosting cron.

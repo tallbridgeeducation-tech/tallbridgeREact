@@ -58,8 +58,10 @@ responsive shell and six interface languages are reused.
 
 The privacy notice names Tall Bridge Education and uses the owner's three-month
 retention period for unsuccessful tutor applications. Collection is disabled
-until the private Supabase migration, hosting configuration and launch checks are
-complete. See [ONBOARDING.md](docs/ONBOARDING.md) for setup, testing and limits.
+until hosting configuration and launch checks are complete. The private Supabase
+setup has been applied and verified; function grants account for Supabase's
+default API-role privileges. See [ONBOARDING.md](docs/ONBOARDING.md) for setup,
+testing and limits.
 
 ## Site languages
 
