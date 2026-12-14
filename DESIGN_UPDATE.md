@@ -13,14 +13,14 @@ The visual system and assets come from `tallbridgeeducation-tech/tallbridge-new`
 | `/kids/tutors` | Dedicated Kids tutor directory |
 | `/tutors/:tutorId`, `/kids/tutors/:tutorId` | Sample profiles and trial calendar |
 | `/courses` and existing course detail routes | Existing professional training |
-| `/auth`, `/forgot-password`, `/reset-password` | Existing Supabase account flows |
+| `/auth`, `/signup`, `/forgot-password`, `/reset-password` | Supabase account flows and learner/tutor registration |
 | `/payment`, `/dashboard` | Existing payment and course-access flows |
 
 The source design's `.html` URLs redirect to the SPA routes and retain relevant query parameters. The original `/organisation` route shows the new Business page. `/about` opens the homepage introduction. Our Formula links to `/#our-formula`.
 
 ## Existing infrastructure
 
-`AuthPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, `PaymentPage.tsx` and `DashboardPage.tsx` retain their account/payment logic while localizing displayed copy. `lib/supabase.ts` is unchanged. New signup/login links use `/auth?mode=signup` and `/auth?mode=login`. Existing course enrolment parameters and checkout behaviour are retained. No database schema, payment amount, credential or backend endpoint changes are included. Language regression checks add a development-only test dependency.
+`AuthPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`, `PaymentPage.tsx` and `DashboardPage.tsx` retain their account/payment logic while localizing displayed copy. `lib/supabase.ts` is unchanged. New signup/login links use `/auth?mode=signup` and `/auth?mode=login`. Existing course enrolment parameters and checkout behaviour are retained. The original visual integration did not change the database schema, payment amounts, credentials or backend endpoints. The later onboarding work below adds isolated tables and a retention endpoint. Language regression checks add a development-only test dependency.
 
 The new account preview is intentionally not substituted for the real forms. The new source's sample student records are not mixed into the authenticated dashboard; that dashboard receives surface styling while continuing to show its existing course/account data.
 
@@ -47,6 +47,21 @@ After editing `tallbridge.css`, run `node scripts/scope-legacy-styles.mjs` to re
 - These DOM checks do not verify pixel layout, video playback or browser-native dialog focus behaviour. Rendered desktop/mobile review remains pending because the available browser could not reach the local development server. No live account, payment transaction or production data was used.
 
 Before merging, review desktop/mobile layouts in the hosting preview and check the original authentication and checkout with the deployment's existing configuration.
+
+## Learner and tutor registration
+
+Standard signup now opens learner/tutor icon cards and purpose-specific forms.
+The learner path distinguishes the adult account holder from a child. The tutor
+path includes a CV, up to three typed certificates, one ID and an introduction
+video, with a clearly marked reference placeholder. The existing site colors,
+responsive shell and six interface languages are reused.
+
+The privacy notice names Tall Bridge Education and uses the owner's three-month
+retention period for unsuccessful tutor applications. Collection is disabled
+until hosting configuration and launch checks are complete. The private Supabase
+setup has been applied and verified; function grants account for Supabase's
+default API-role privileges. See [ONBOARDING.md](docs/ONBOARDING.md) for setup,
+testing and limits.
 
 ## Site languages
 
