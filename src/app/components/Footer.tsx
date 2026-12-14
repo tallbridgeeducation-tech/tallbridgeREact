@@ -3,13 +3,15 @@ import { Link } from 'react-router';
 import Brand from '../design/Brand';
 
 export const supportHref = 'https://wa.me/message/MUXNECAUEGQRH1';
+const tutorMessage = 'Hi Tall Bridge Education! I’m interested in joining your team as an English tutor. My name is [Name], and I teach [age groups or levels]. How do I get started?';
+const tutorApplicationHref = `https://wa.me/2348164591710?text=${encodeURIComponent(tutorMessage)}`;
 export default function Footer() {
   const { t } = useLanguage();
   return <div className="tb-design"><footer className="site-footer">
     <div className="footer-content">
       <Brand />
       <nav aria-labelledby="footer-teachers"><h2 id="footer-teachers">{t("For teachers")}</h2>
-        <a href={supportHref}>{t("Teach with us")}</a><Link to="/courses">{t("Professional courses")}</Link>
+        <a href={tutorApplicationHref}>{t("Teach with us")}</a><Link to="/courses">{t("Professional courses")}</Link>
         <Link to="/courses/esl">{t("ESL teacher training")}</Link>
       </nav>
       <nav aria-labelledby="footer-students"><h2 id="footer-students">{t("For students")}</h2>
