@@ -9,7 +9,7 @@ import {purgeExpiredOnboarding} from '../server/onboarding-retention.js';
 const {build}=createRequire(import.meta.resolve('vite'))('esbuild');
 const scratch=await mkdtemp(path.join(tmpdir(),'onboarding-'));
 const fixture=path.resolve('tests/onboarding/supabase.mjs');
-await build({stdin:{contents:`export {default as App} from './src/app/App';export * from './src/app/i18n/LanguageProvider';export * from './src/app/onboarding/model';export * from './src/app/onboarding/service';export * as React from 'react';export {createRoot} from 'react-dom/client';export {BrowserRouter} from 'react-router';export {state,reset,verifiedUser} from './tests/onboarding/supabase.mjs';`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,jsx:'automatic',format:'esm',platform:'browser',outfile:path.join(scratch,'app.mjs'),loader:{'.css':'empty','.png':'dataurl'},alias:{'@supabase/supabase-js':fixture,'@vercel/speed-insights':path.resolve('tests/fixtures/speed-insights.mjs')},define:{'import.meta.env':JSON.stringify({VITE_ONBOARDING_ENABLED:'true'}),'process.env.NODE_ENV':'"development"'}});
+await build({stdin:{contents:`export {default as App} from './src/app/App';export * from './src/app/i18n/LanguageProvider';export * from './src/app/onboarding/model';export * from './src/app/onboarding/service';export * from './src/app/onboarding/phone';export * as React from 'react';export {createRoot} from 'react-dom/client';export {BrowserRouter} from 'react-router';export {state,reset,verifiedUser} from './tests/onboarding/supabase.mjs';`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,jsx:'automatic',format:'esm',platform:'browser',outfile:path.join(scratch,'app.mjs'),loader:{'.css':'empty','.png':'dataurl'},alias:{'@supabase/supabase-js':fixture,'@vercel/speed-insights':path.resolve('tests/fixtures/speed-insights.mjs')},define:{'import.meta.env':JSON.stringify({}),'process.env.NODE_ENV':'"development"'}});
 const dom=new JSDOM('<html><head><title>Test</title></head><body><div id="root"></div></body></html>',{url:'https://example.test/',pretendToBeVisual:true});
 for(const key of ['window','document','navigator','HTMLElement','HTMLDialogElement','Node','localStorage','MutationObserver','File'])Object.defineProperty(globalThis,key,{value:dom.window[key],configurable:true});
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
@@ -18,7 +18,7 @@ globalThis.requestAnimationFrame=window.requestAnimationFrame.bind(window);globa
 window.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});window.scrollTo=()=>{};HTMLElement.prototype.scrollIntoView=()=>{};window.HTMLMediaElement.prototype.play=()=>Promise.resolve();window.HTMLMediaElement.prototype.pause=()=>{};
 HTMLDialogElement.prototype.showModal=function(){this.open=true};HTMLDialogElement.prototype.close=function(){this.open=false};
 const app=await import(pathToFileURL(path.join(scratch,'app.mjs')));
-const {React,createRoot,BrowserRouter,LanguageProvider,App,state,reset,verifiedUser,emptyDetails,emptyFiles,validateDetails,validateFiles,fileError,submitOnboarding}=app;
+const {React,createRoot,BrowserRouter,LanguageProvider,App,state,reset,verifiedUser,emptyDetails,emptyFiles,validateDetails,validateFiles,fileError,submitOnboarding,sendDashboardLink,dashboardEmailRedirect,internationalPhone,callingCode,onboardingEnabled}=app;
 const {act}=React;let root;let checks=0;
 const check=(value,message)=>{assert.ok(value,message);checks++};
 const pdf=()=>new File(['%PDF-test-data'],'test.pdf',{type:'application/pdf'});
@@ -29,8 +29,16 @@ async function click(node){assert.ok(node);await act(async()=>node.click())}
 async function input(id,value){const node=document.getElementById(id);assert.ok(node,`Field ${id}`);const setter=Object.getOwnPropertyDescriptor(node instanceof window.HTMLSelectElement?window.HTMLSelectElement.prototype:window.HTMLInputElement.prototype,'value').set;await act(async()=>{setter.call(node,value);node.dispatchEvent(new window.Event(node.tagName==='SELECT'?'change':'input',{bubbles:true}))})}
 async function upload(id,file){const node=document.getElementById(id);assert.ok(node);Object.defineProperty(node,'files',{value:[file],configurable:true});await act(async()=>node.dispatchEvent(new window.Event('change',{bubbles:true})))}
 async function submit(){await act(async()=>document.querySelector('.onboarding-form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true})))}
-async function contacts(){await input('contactName','Test Adult');await input('email','adult@example.test');await input('phone','+2348000000000');await input('country','NG')}
+async function contacts(){await input('contactName','Test Adult');if(!document.getElementById('email').readOnly)await input('email','adult@example.test');await input('country','NG');await input('phone','08000000000')}
 try{
+  check(onboardingEnabled,'Registration is available without a preview-only environment flag');
+  check(dashboardEmailRedirect('https://tallbridgeinstitute.com')==='https://www.tallbridgeinstitute.com/dashboard','Apex-domain email uses the allowed canonical dashboard destination');
+  check(dashboardEmailRedirect('https://example.test')==='https://example.test/dashboard','Approved staging origins retain their own dashboard destination');
+  check(callingCode('US')==='+1'&&callingCode('NG')==='+234'&&callingCode('GB')==='+44','Country calling codes use maintained metadata');
+  check(internationalPhone('08000000000','NG')==='+2348000000000','Nigerian national trunk prefix is normalised');
+  check(internationalPhone('020 7946 0018','GB')==='+442079460018','UK local numbers are saved in international format');
+  check(internationalPhone('202 555 0123','US')==='+12025550123','US national number uses +1');
+  check(internationalPhone('call me tomorrow','US')==='call me tomorrow','Arbitrary text is left for validation, not extracted into a number');
   const invalid=validateDetails(emptyDetails('learner'));check(!!invalid.learnerName&&!!invalid.learnerAge&&!!invalid.email,'Empty learner fields are rejected');
   const learner={...emptyDetails('learner'),contactName:'Test Adult',email:'adult@example.test',phone:'+2348000000000',country:'NG',learnerName:'Test Child',learnerAge:'9',registeringFor:'child',guardianConsent:true,privacyAccepted:true};
   check(!Object.keys(validateDetails(learner)).length,'Valid guardian registration');
@@ -51,6 +59,15 @@ try{
   await click(document.querySelectorAll('.onboarding-role')[0]);
   check(document.getElementById('learnerName')&&document.getElementById('learnerAge'),'Learner fields displayed');
   check(document.querySelectorAll('input[type=file]').length===0,'Learner flow requests no documents');
+  check(document.getElementById('phoneCountry').value==='US'&&document.getElementById('phoneCountry').selectedOptions[0].textContent.startsWith('+1'),'Phone picker initially shows +1');
+  check(!!(document.getElementById('country').compareDocumentPosition(document.getElementById('phone'))&Node.DOCUMENT_POSITION_FOLLOWING),'Country of residence appears before phone number');
+  check(!document.querySelector('.onboarding-status')&&!document.body.textContent.includes('Online registration is not open yet'),'Preview notice is removed');
+  check(!document.body.textContent.includes('The adult account holder will verify the email address'),'Unwanted verification explanation is removed');
+  await input('country','NG');check(document.getElementById('phoneCountry').value==='NG','Residence selects the Nigerian calling code');
+  await input('phoneCountry','GB');await input('phone','020 7946 0018');
+  check(document.getElementById('phoneCountry').value==='GB'&&document.getElementById('country').value==='NG','A foreign phone code does not overwrite residence');
+  await input('phone','+1 202 555 0123');
+  check(document.getElementById('phoneCountry').value==='US'&&document.getElementById('phone').value==='2025550123','Pasted international numbers update the picker without duplicating the prefix');
   await input('learnerName','Test Child');await input('learnerAge','9');
   check(document.querySelector('input[value=child]').checked,'A child’s age activates the guardian path');
   check(document.getElementById('contactName').value==='','Child name is not reused as guardian name');
@@ -60,13 +77,30 @@ try{
   check(!state.calls.some(call=>call[0]==='prepare_onboarding'||call[0]==='upload'),'No profile or document sent before verification');
   check(!JSON.stringify(state.calls.find(call=>call[0]==='signup')).includes('Test Child'),'Child details are not stored in auth metadata');
   check(document.getElementById('verification-code'),'Email verification view');
+  check(!state.calls.some(call=>call[0]==='dashboard-email'),'A dashboard email is not requested before verification and registration');
   await input('verification-code','123456');await submit();
   check(document.querySelector('.onboarding-received'),'Success shown only after database finalisation');
   check(state.calls.some(call=>call[0]==='submit_onboarding'),'Learner profile finalised');
   check(!state.calls.some(call=>call[0]==='upload'),'No learner document uploads');
+  const dashboardEmail=state.calls.find(call=>call[0]==='dashboard-email');
+  check(dashboardEmail&&dashboardEmail[1].email==='adult@example.test'&&dashboardEmail[1].options.shouldCreateUser===false&&dashboardEmail[1].options.emailRedirectTo==='https://example.test/dashboard','Dashboard email goes to the verified adult with a fixed dashboard destination');
+  check(state.calls.findIndex(call=>call[0]==='submit_onboarding')<state.calls.findIndex(call=>call[0]==='dashboard-email'),'Registration is saved before the email request');
+  check(document.querySelector('.onboarding-received a').getAttribute('href')==='/dashboard'&&document.querySelector('.onboarding-received').textContent.includes('sent a link'),'Learner confirmation includes the dashboard and email status');
+  check(state.calls.find(call=>call[0]==='prepare_onboarding')[1].profile.phone==='+2348000000000','Form submits the international phone number');
+  await mount('/signup?role=learner',{authenticated:true});
+  await input('learnerName','Test Child');await input('learnerAge','9');await contacts();await click(document.getElementById('guardianConsent'));await click(document.getElementById('privacyAccepted'));
+  state.emailError=true;await submit();
+  check(document.querySelector('.onboarding-received')&&document.querySelector('.onboarding-received').textContent.includes('registration is saved, but'),'Email failure does not undo or misreport a saved registration');
+  check(document.querySelector('.onboarding-email-again').disabled,'Resend cooldown prevents repeated email requests');
+  const submissionCount=state.calls.filter(call=>call[0]==='submit_onboarding').length;
+  state.emailError=false;await sendDashboardLink('adult@example.test');
+  check(state.calls.filter(call=>call[0]==='submit_onboarding').length===submissionCount,'Retrying dashboard email does not resubmit registration');
+  await assert.rejects(()=>sendDashboardLink('another@example.test'));checks++;
+  state.user={...verifiedUser(),email_confirmed_at:null};await assert.rejects(()=>sendDashboardLink('adult@example.test'));checks++;
   await mount('/signup?role=tutor',{authenticated:true});
   await input('contactName','Test Adult');await input('phone','+2348000000000');await input('country','NG');
   check(document.getElementById('email').readOnly,'Signed-in email cannot be substituted');
+  check(document.querySelector('label[for=cv]').textContent==='Resume','Resume uses the requested sentence-case spelling');
   check(document.querySelector('video source').getAttribute('src')==='/media/tutor-video-reference.mp4','Placeholder reference video is playable');
   for(let index=0;index<3;index++)await click(document.querySelector('.onboarding-add'));
   check(document.querySelectorAll('.onboarding-certificate').length===3&&document.querySelector('.onboarding-add').disabled,'Certificate add button stops at three');
@@ -83,10 +117,20 @@ try{
   check(document.querySelector('.onboarding-selected-file'),'Selected files remain available after a failed upload');
   state.uploadError=false;await submit();
   check(document.querySelector('.onboarding-received'),'Upload retry can complete');
+  check(document.querySelector('.onboarding-received').textContent.includes('application and documents have been sent successfully')&&document.querySelector('.onboarding-received').textContent.includes('get back to you shortly'),'Tutor confirmation explicitly acknowledges the documents and next steps');
+  check(!state.calls.some(call=>call[0]==='dashboard-email'),'Tutor applications do not request learner dashboard emails');
   check(state.calls.filter(call=>call[0]==='upload'&&!state.uploadError).length>=6,'Required files and three certificates uploaded');
   const prepared=state.calls.find(call=>call[0]==='prepare_onboarding')[1];check(prepared.documents.length===6,'Server receives six explicit slots');
   check(prepared.profile.privacy_version==='onboarding-2026-12-14','Privacy version recorded');
   check(!Object.keys(localStorage).some(key=>/onboard|application|document|learner/i.test(key)),'No application details or files in persistent browser storage');
+  await mount('/signup?role=tutor');await contacts();
+  await upload('cv',pdf());await input('identityType','Passport');await upload('identity',picture());await upload('introduction',video());
+  await click(document.getElementById('privacyAccepted'));await click(document.getElementById('adultApplicant'));
+  await input('password','Valid-Password-123');await input('confirm','Valid-Password-123');await submit();
+  check(document.getElementById('verification-code')&&!state.calls.some(call=>call[0]==='upload'),'Tutor signup still requires verification before uploading');
+  await input('verification-code','123456');await submit();
+  check(document.querySelector('.onboarding-received')&&state.calls.filter(call=>call[0]==='upload').length===3,'Verified tutors with no optional certificates get a confirmation after all required uploads');
+  check(!state.calls.some(call=>call[0]==='dashboard-email'),'Tutor verification does not trigger a learner email');
   await mount('/signup?role=tutor');
   const language=document.querySelector('.site-language select');await act(async()=>{language.value='ar';language.dispatchEvent(new window.Event('change',{bubbles:true}))});
   check(document.documentElement.dir==='rtl'&&document.querySelector('.onboarding-card h1').textContent==='طلب التدريس','Arabic form and direction');

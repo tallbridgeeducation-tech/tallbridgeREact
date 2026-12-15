@@ -6,7 +6,8 @@ import Footer from '../components/Footer';
 import { db } from '../lib/supabase';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { COUNTRY_CODES, CERTIFICATE_TYPES, ID_TYPES, emptyDetails, emptyFiles, fileError, validateDetails, validateFiles, type OnboardingDetails, type ApplicationFiles, type SignupRole } from './model';
-import { onboardingEnabled, submitOnboarding } from './service';
+import { onboardingEnabled, submitOnboarding, sendDashboardLink } from './service';
+import { PHONE_COUNTRIES, hasCallingCode, callingCode, internationalPhone, pastedPhone, type CountryCode } from './phone';
 import PrivacyNotice from './PrivacyNotice';
 import '../styles/onboarding.css';
 
@@ -48,7 +49,7 @@ function CountryField({ value, onChange, error }: { value: string; onChange: (va
 }
 
 export default function SignupPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [params, setParams] = useSearchParams();
   const selected = params.get('role');
   const role: SignupRole | null = selected === 'learner' || selected === 'tutor' ? selected : null;
@@ -65,6 +66,16 @@ export default function SignupPage() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<[number, number]>([0, 0]);
   const [resendAfter, setResendAfter] = useState(0);
+  const [phoneCountry, setPhoneCountry] = useState<CountryCode>('US');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [dashboardEmail, setDashboardEmail] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [dashboardResendAfter, setDashboardResendAfter] = useState(0);
+  const emailBusy = useRef(false);
+  const submittedEmail = useRef<string | null>(null);
+  const phoneCountries = useMemo(() => {
+    const names = new Intl.DisplayNames([language], { type: 'region' });
+    return PHONE_COUNTRIES.map(code => ({ code, name: names.of(code) || code })).sort((a, b) => a.name.localeCompare(b.name, language));
+  }, [language]);
   const busyRef = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const pending = useRef<{ details: OnboardingDetails; files: ApplicationFiles } | null>(null);
@@ -83,28 +94,51 @@ export default function SignupPage() {
   useEffect(() => {
     setDetails(current => ({ ...emptyDetails(role || 'learner'), email: current.email })); setFiles(emptyFiles());
     setView('form'); setErrors({}); setError(''); pending.current = null;
+    setPhoneCountry('US'); setPhoneInput(''); setDashboardEmail('idle'); setDashboardResendAfter(0);
+    submittedEmail.current = null;
   }, [role]);
   useEffect(() => {
     if (!resendAfter) return;
     const timer = window.setTimeout(() => setResendAfter(value => value - 1), 1000);
     return () => window.clearTimeout(timer);
   }, [resendAfter]);
+  useEffect(() => {
+    if (!dashboardResendAfter) return;
+    const timer = window.setTimeout(() => setDashboardResendAfter(value => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [dashboardResendAfter]);
   function change<K extends keyof OnboardingDetails>(key: K, value: OnboardingDetails[K]) {
     setDetails(current => ({ ...current, [key]: value })); setErrors(current => ({ ...current, [key]: '' }));
   }
   function setFile(key: 'cv' | 'identity' | 'introduction', value: File | null, issue = '') {
     setFiles(current => ({ ...current, [key]: value })); setErrors(current => ({ ...current, [key]: issue }));
   }
+  function updatePhone(value: string, country = phoneCountry) {
+    const pasted = pastedPhone(value);
+    setPhoneCountry(pasted?.country || country);
+    setPhoneInput(pasted?.national || value);
+    change('phone', pasted?.international || internationalPhone(value, country));
+  }
+  async function emailDashboard() {
+    if (emailBusy.current || !submittedEmail.current) return;
+    emailBusy.current = true; setDashboardEmail('sending'); setDashboardResendAfter(60);
+    try { await sendDashboardLink(submittedEmail.current); setDashboardEmail('sent'); }
+    catch { setDashboardEmail('failed'); }
+    finally { emailBusy.current = false; }
+  }
   async function finish() {
     if (!pending.current) throw new Error('Complete the form again to finish registration.');
+    const submittedRole = pending.current.details.role;
+    const applicationEmail = pending.current.details.email;
     await submitOnboarding(pending.current.details, pending.current.files, (done, total) => setProgress([done, total]));
     pending.current = null; setFiles(emptyFiles()); setPassword(''); setConfirm(''); setCode('');
+    if (submittedRole === 'learner') { submittedEmail.current = applicationEmail; await emailDashboard(); }
     setView('received'); requestAnimationFrame(() => title.current?.focus());
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault(); if (busyRef.current) return;
     setError('');
-    if (!onboardingEnabled) { setError('Online registration is not open yet. Please contact our team.'); return; }
+    if (!onboardingEnabled) { setError('Registration is temporarily unavailable. Please try again later.'); return; }
     const issues = { ...validateDetails(details), ...(role === 'tutor' ? validateFiles(files) : {}) };
     if (!account) {
       if (password.length < 8 || password.length > 128) issues.password = 'Use a password between 8 and 128 characters.';
@@ -154,14 +188,19 @@ export default function SignupPage() {
       </aside>
       <section className="onboarding-card" aria-busy={busy}>
         {view === 'received' ? <div className="onboarding-received"><CheckCircle2 size={52} aria-hidden="true" /><h1 ref={title} tabIndex={-1}>{t(role === 'learner' ? 'Registration received' : 'Application received')}</h1>
-          <p>{t('Our team will review your information and contact you about the next steps. Submission does not confirm enrolment or employment.')}</p><Link className="cta" to="/">{t('Go to homepage')}</Link></div> : <>
+          {role === 'tutor' ? <><p>{t('Your application and documents have been sent successfully. The Tall Bridge Education team will review them and get back to you shortly.')}</p><Link className="cta" to="/">{t('Go to homepage')}</Link></> : <>
+            <p>{t('Your learner registration is complete. You can open your dashboard below.')}</p>
+            <p role="status">{t(dashboardEmail === 'sent' ? 'We’ve sent a link to your email so you can open your dashboard.' : dashboardEmail === 'failed' ? 'Your registration is saved, but we could not send the dashboard email yet. You can open your dashboard now or try sending the email again.' : 'Sending your dashboard link...')}</p>
+            <Link className="cta" to="/dashboard">{t('Go to dashboard')}</Link>
+            <button className="onboarding-text-button onboarding-email-again" type="button" disabled={dashboardEmail === 'sending' || dashboardResendAfter > 0} onClick={emailDashboard}>{dashboardResendAfter ? `${t('Resend in')} ${dashboardResendAfter}s` : t('Email me a dashboard link')}</button>
+          </>}
+        </div> : <>
           <button className="onboarding-back" type="button" disabled={busy} onClick={() => changeRole(null)}><ArrowLeft size={17} aria-hidden="true" />{t('Choose a different role')}</button>
           <h1 ref={title} tabIndex={-1}>{t(view === 'verify' ? 'Verify your email' : role === 'learner' ? 'Learner registration' : 'Tutor application')}</h1>
-          {!onboardingEnabled && <p className="onboarding-status" role="status">{t('Online registration is not open yet. You can review this form, but no details or files will be sent.')}</p>}
           {view === 'verify' ? <form className="onboarding-form" onSubmit={verify} noValidate>
-            <p>{t('Enter the six-digit code sent to your email. Your documents will be uploaded only after your email is verified.')}</p>
+            <p>{t(role === 'learner' ? 'Enter the six-digit code sent to your email to finish registration.' : 'Enter the six-digit code sent to your email. Your documents will be uploaded only after your email is verified.')}</p>
             <Field id="verification-code" label="Verification code"><input id="verification-code" inputMode="numeric" autoComplete="one-time-code" value={code} maxLength={6} onChange={event => setCode(event.target.value.replace(/\D/g, ''))} /></Field>
-            <button type="submit" className="cta" disabled={busy || !onboardingEnabled}>{t(busy ? 'Submitting...' : 'Verify and submit')}</button>
+            <button type="submit" className="cta" disabled={busy}>{t(busy ? 'Submitting...' : 'Verify and submit')}</button>
             <button className="onboarding-text-button" type="button" disabled={busy || resendAfter > 0} onClick={async () => {
               setError(''); setResendAfter(60);
               try { const result = await db.auth.resend({ email: details.email.trim(), type: 'signup' }); if (result.error) throw result.error; }
@@ -181,12 +220,17 @@ export default function SignupPage() {
             </>}
             <Field id="contactName" label={role === 'learner' && details.registeringFor === 'child' ? 'Parent / legal guardian’s full name' : 'Full name'} error={errors.contactName}><input id="contactName" name="contactName" required maxLength={120} autoComplete="name" value={details.contactName} onChange={event => change('contactName', event.target.value)} {...inputProps('contactName')} /></Field>
             {role === 'learner' && details.registeringFor === 'child' && <p className="onboarding-help">{t('Use the parent or guardian’s email and phone number below, not the child’s.')}</p>}
-            <div className="onboarding-row"><Field id="email" label="Email address" error={errors.email}><input id="email" name="email" type="email" autoComplete="email" required readOnly={!!account} maxLength={254} value={details.email} onChange={event => change('email', event.target.value)} {...inputProps('email')} /></Field>
-              <Field id="phone" label="Phone number" error={errors.phone}><input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+234…" required maxLength={25} value={details.phone} onChange={event => change('phone', event.target.value)} {...inputProps('phone')} /></Field></div>
-            <CountryField value={details.country} onChange={value => change('country', value)} error={errors.country} />
+            <Field id="email" label="Email address" error={errors.email}><input id="email" name="email" type="email" autoComplete="email" required readOnly={!!account} maxLength={254} value={details.email} onChange={event => change('email', event.target.value)} {...inputProps('email')} /></Field>
+            <CountryField value={details.country} onChange={value => { change('country', value); if (hasCallingCode(value)) updatePhone(phoneInput, value); }} error={errors.country} />
+            <Field id="phone" label="Phone number" error={errors.phone}><div className="onboarding-phone" dir="ltr">
+              <select id="phoneCountry" aria-label={t('Phone country code')} value={phoneCountry} onChange={event => updatePhone(phoneInput, event.target.value as CountryCode)}>
+                {phoneCountries.map(item => <option key={item.code} value={item.code}>{callingCode(item.code)} · {item.name}</option>)}
+              </select>
+              <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder={t('Phone number')} required maxLength={25} value={phoneInput} onChange={event => updatePhone(event.target.value)} {...inputProps('phone')} />
+            </div><p className="onboarding-help">{t('You can choose a different country code for your phone number.')}</p></Field>
             {role === 'tutor' && <>
-              <hr /><h2>{t('Your documents')}</h2><p className="onboarding-help">{t('Add one CV, up to three certificates, one identity document, and one introduction video. Files stay private and are not published.')}</p>
-              <FileField id="cv" label="CV / résumé" kind="cv" value={files.cv} error={errors.cv} onChange={(file, issue) => setFile('cv', file, issue)} />
+              <hr /><h2>{t('Your documents')}</h2><p className="onboarding-help">{t('Add one resume, up to three certificates, one identity document, and one introduction video. Files stay private and are not published.')}</p>
+              <FileField id="cv" label="Resume" kind="cv" value={files.cv} error={errors.cv} onChange={(file, issue) => setFile('cv', file, issue)} />
               <fieldset id="certificates" className="onboarding-certificates"><legend>{t('Qualifications and certificates')}</legend><p className="onboarding-help">{t('Optional · up to three certificates. Choose a qualification, then attach its certificate.')}</p>
                 {files.certificates.map((certificate, index) => <div className="onboarding-certificate" key={certificate.id}><div className="onboarding-certificate-heading"><h3>{t('Certificate')} {index + 1}</h3><button type="button" className="onboarding-text-button" aria-label={`${t('Remove certificate')} ${index + 1}`} onClick={() => { setFiles(current => ({ ...current, certificates: current.certificates.filter(item => item.id !== certificate.id) })); setErrors(current => { const next = { ...current }; delete next[`certificate-${certificate.id}`]; return next; }); }}><Trash2 size={16} aria-hidden="true" />{t('Remove')}</button></div>
                   <Field id={`certificate-${certificate.id}`} label="Qualification type" error={errors[`certificate-${certificate.id}`]}><select id={`certificate-${certificate.id}`} value={certificate.type} onChange={event => setFiles(current => ({ ...current, certificates: current.certificates.map(item => item.id === certificate.id ? { ...item, type: event.target.value } : item) }))}>
@@ -209,10 +253,10 @@ export default function SignupPage() {
             {errors.privacyAccepted && <p id="privacyAccepted-error" className="onboarding-error">{t(errors.privacyAccepted)}</p>}
             {role === 'learner' && details.registeringFor === 'child' && <><label className="onboarding-check"><input id="guardianConsent" type="checkbox" checked={details.guardianConsent} onChange={event => change('guardianConsent', event.target.checked)} {...inputProps('guardianConsent')} />{t('I am this learner’s parent or legal guardian, am at least 18, and give permission to process their information for registration and onboarding.')}</label>{errors.guardianConsent && <p id="guardianConsent-error" className="onboarding-error">{t(errors.guardianConsent)}</p>}</>}
             {role === 'tutor' && <><label className="onboarding-check"><input id="adultApplicant" type="checkbox" checked={details.adultApplicant} onChange={event => change('adultApplicant', event.target.checked)} {...inputProps('adultApplicant')} />{t('I confirm that I am at least 18 and the information and documents belong to me.')}</label>{errors.adultApplicant && <p id="adultApplicant-error" className="onboarding-error">{t(errors.adultApplicant)}</p>}</>}
-            {account ? <p className="onboarding-help">{t('Your email is verified. You can submit this form using your existing account.')}</p> : <><hr /><h2>{t('Create your account')}</h2><p className="onboarding-help">{t('The adult account holder will verify the email address before any application documents are uploaded.')}</p>
+            {account ? <p className="onboarding-help">{t('Your email is verified. You can submit this form using your existing account.')}</p> : <><hr /><h2>{t('Create your account')}</h2>
               <div className="onboarding-row"><Field id="password" label="Password" error={errors.password}><input id="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} {...inputProps('password')} /></Field>
                 <Field id="confirm" label="Confirm password" error={errors.confirm}><input id="confirm" type="password" autoComplete="new-password" maxLength={128} value={confirm} onChange={event => setConfirm(event.target.value)} {...inputProps('confirm')} /></Field></div></>}
-            <button type="submit" className="cta onboarding-submit" disabled={busy || !authReady || !onboardingEnabled}>{t(busy ? 'Submitting...' : account ? 'Submit registration' : 'Create account and continue')}<ArrowRight size={18} aria-hidden="true" /></button>
+            <button type="submit" className="cta onboarding-submit" disabled={busy || !authReady}>{t(busy ? 'Submitting...' : account ? role === 'tutor' ? 'Submit application' : 'Submit registration' : 'Create account and continue')}<ArrowRight size={18} aria-hidden="true" /></button>
             {!account && <p className="onboarding-login">{t('Already have an account?')} <Link to={`/auth?mode=login&onboarding=${role}`}>{t('Log in')}</Link></p>}
           </form>}
           {busy && progress[1] > 0 && <p role="status">{t('Uploading files')} {progress[0]}/{progress[1]}</p>}

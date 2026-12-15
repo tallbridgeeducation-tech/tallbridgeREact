@@ -95,7 +95,7 @@ function missingText() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (!node.parentElement?.closest('script,style,[translate="no"],.lizzy-user,#country')) inspect(node.textContent);
+    if (!node.parentElement?.closest('script,style,[translate="no"],.lizzy-user,#country,#phoneCountry')) inspect(node.textContent);
   }
   for (const element of document.querySelectorAll('[aria-label],[placeholder],[alt],[title]')) {
     if (element.closest('[translate="no"]')) continue;

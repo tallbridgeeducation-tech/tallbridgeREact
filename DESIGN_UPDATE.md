@@ -57,8 +57,10 @@ video, with a clearly marked reference placeholder. The existing site colors,
 responsive shell and six interface languages are reused.
 
 The privacy notice names Tall Bridge Education and uses the owner's three-month
-retention period for unsuccessful tutor applications. Collection is disabled
-until hosting configuration and launch checks are complete. The private Supabase
+retention period for unsuccessful tutor applications. The signup refinement
+enables registration by default, removes the preview banner, adds a selectable
+phone calling code and a tutor document receipt, and requests a dashboard-link
+email after learner registration. An operational pause remains available. The private Supabase
 setup has been applied and verified; function grants account for Supabase's
 default API-role privileges. See [ONBOARDING.md](docs/ONBOARDING.md) for setup,
 testing and limits.
