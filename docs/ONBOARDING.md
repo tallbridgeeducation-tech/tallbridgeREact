@@ -8,13 +8,17 @@ logic remain available. The Teach with us WhatsApp enquiry link is unchanged.
 The forms reuse the site's purple, lime, Newsreader headings, navigation and
 responsive hamburger menu. All supported interface languages include the new
 copy. Country names use `Intl.DisplayNames`, with stable ISO country values.
+Country of residence precedes the phone field and selects the calling code.
+The calling-code picker starts at +1 and can be changed independently for a
+foreign phone number. The pinned `libphonenumber-js` metadata normalises national
+and pasted international numbers before submission; no IP geolocation is used.
 
 ## What is collected
 
 | Path | Details | Documents |
 | --- | --- | --- |
 | Learner | Learner's name and age; adult account holder's name, email, phone and country; parent/guardian permission where relevant | None |
-| Tutor | Name, email, phone, country, adult-applicant declaration | One PDF CV; zero to three certificates, each with a qualification type; one identity document and identity type; one introduction video |
+| Tutor | Name, email, phone, country, adult-applicant declaration | One PDF Resume; zero to three certificates, each with a qualification type; one identity document and identity type; one introduction video |
 
 Certificates include TEFL, TESOL, CELTA, DELTA, TOEFL, IELTS, academic degrees,
 teaching licences and another qualification. Identity choices are passport,
@@ -57,6 +61,16 @@ and policy version and leaves every application pending review.
    Only then does the form say Received. Failed uploads retain selections in the
    open page; retries reuse the same application and cannot duplicate submissions.
    Submitted documents cannot be overwritten by their owner.
+6. A completed tutor application replaces the form with an acknowledgement that
+   the documents were sent and the team will respond shortly. This screen is
+   shown only after the database accepts the submission.
+7. After a learner registration is finalised, Supabase Auth is asked to email a
+   dashboard sign-in link to the verified adult account. `shouldCreateUser=false`
+   prevents this request creating another account. The destination is fixed to
+   the current site's `/dashboard` (the production apex domain uses the canonical
+   `www` domain). A caller cannot supply an arbitrary URL or recipient. An email
+   failure preserves the saved registration and shows a
+   direct dashboard link and a resend option with a 60-second cooldown.
 
 Files are untrusted uploads. Type/extension/size checks and Storage metadata checks
 are not malware scanning or document authenticity verification. Before launch,
@@ -101,12 +115,18 @@ Primary sources consulted:
 - [NDPC General Application and Implementation Directive 2025](https://ndpc.gov.ng/wp-content/uploads/2025/03/NDP-ACT-GAID-2025-MARCH-20TH.pdf)
 - [ICO: pre-employment vetting](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/employment/recruitment-and-selection/pre-employment-vetting-of-candidates/) (UK guidance applies only where relevant; does not replace local legal review)
 - [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
+- [Supabase passwordless email sign-in](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+- [libphonenumber-js API and metadata](https://github.com/catamphetamine/libphonenumber-js)
 - [Vercel cron jobs](https://vercel.com/docs/cron-jobs)
 
-## Before enabling live collection
+## Before publishing this revision
 
-Collection is **off by default**. The preview explains that no details or files
-will be sent. Existing accounts/payment paths are independent of this gate.
+Registration is enabled by default in this revision, and the review-only banner
+has been removed. `VITE_ONBOARDING_ENABLED=false` remains an optional operational
+pause; attempted submissions then show a temporary-unavailability error. The
+previous default-off build remains in place until this revision is deployed.
+Email verification is retained; only the explanatory sentence below the account
+heading was removed, as requested by the owner.
 
 1. Review the three files in `supabase/migrations/` against the intended Supabase
    project and apply missing migrations in order using the normal migration
@@ -116,8 +136,15 @@ will be sent. Existing accounts/payment paths are independent of this gate.
    authorised migration role, never an anonymous/browser credential. The checked-in
    versions match Supabase's applied history; do not rerun an applied version.
 2. Keep Supabase email confirmation enabled. Allow the site's production and
-   approved preview `/signup` redirect URLs. Confirm the email template's code or
-   confirmation-link behaviour with synthetic accounts.
+   approved preview `/signup` and `/dashboard` redirect URLs. The Confirm sign up
+   template must still include the six-digit `{{ .Token }}` code. The separate
+   Magic link or OTP template must include `{{ .ConfirmationURL }}` to send an
+   actual dashboard link rather than just a code. An optional branded template is
+   prepared in `supabase/templates/dashboard-link.html`, with suggested subject
+   **Your Tall Bridge dashboard**. If using it, apply only that template and the narrow
+   dashboard redirect; retain existing login/recovery settings. Configure a
+   production SMTP sender where needed. Supabase's email limits still apply;
+   validate delivery and opening the link using an owned test mailbox.
 3. Provision the staff review process and test isolation with two synthetic users
    in the real staging project. Review service-role access and scan/private
    download procedures. Apply appropriate account/upload abuse controls and
@@ -127,8 +154,9 @@ will be sent. Existing accounts/payment paths are independent of this gate.
    or cron secret in a `VITE_` variable. `vercel.json` schedules the daily cleanup
    and excludes `/api/` from the SPA rewrite. Check the hosting plan supports the
    configured cron and confirm the function route works in its deployment.
-5. Review the policy and the actual processor/retention arrangements. Enable
-   `VITE_ONBOARDING_ENABLED=true` only after those checks, then rebuild/deploy.
+5. Review the policy and the actual processor/retention arrangements, then publish
+   the revision after the hosting and email checks. Use the pause variable if
+   collection needs to be stopped operationally.
 6. Test with synthetic data: learner, guardian, tutor with zero/three certificates,
    incomplete/invalid uploads, verified-email callbacks, a retry after network
    failure, reviewer access and the retention job. No real IDs are needed for
@@ -154,16 +182,28 @@ The new function-access advisor findings cleared after the fix. The two
 pre-existing warnings (leaked-password protection disabled and `pg_net` in
 `public`) were left outside this onboarding change.
 
-Live collection remains disabled. Hosting secrets, the scheduled cleanup job,
-Auth/email redirect configuration and real email/file-API staging checks are
-still pending. The current Vercel connection cannot access the site's hosting
-team and reports no accessible teams. Desktop/mobile visual review is pending.
+Read-only review of the live Supabase dashboard confirmed custom SMTP is enabled,
+the Confirm sign up template contains `{{ .Token }}`, the Magic link or OTP
+template contains `{{ .ConfirmationURL }}`, and the main site's
+`https://www.tallbridgeinstitute.com/**` redirect rule covers the dashboard.
+Those settings support the new mail request without disabling verification. The
+prepared branded template has not been applied. Actual mailbox delivery has not
+been tested.
+
+The currently deployed build still uses the previous default-off setting. The
+refinement branch removes the banner, enables registration by default, adds the
+country-code picker, updates the tutor receipt and requests learner dashboard
+emails. Hosting secrets, the scheduled cleanup job, and real email/file-API
+staging checks remain pending.
+Vercel API access to the hosting team was unavailable at the last check; hosting
+configuration still needs verification. Desktop/mobile visual review is pending
+because the connected browser could not reach the local development server.
 
 ## Local verification
 
 - `pnpm run test:language`: 515 React/DOM language, route, state and copy checks.
 - `pnpm run test:onboarding`: form/auth/file/retry checks plus local PostgreSQL
-  migration, RLS, manifest, verification and retention checks (46 form/service
+  migration, RLS, manifest, verification and retention checks (77 form/service
   checks and 52 PostgreSQL checks).
 - `pnpm run build`: production build.
 

@@ -22,7 +22,7 @@ export function validateDetails(data: OnboardingDetails): Record<string, string>
   const errors: Record<string, string> = {};
   if (!data.contactName.trim() || data.contactName.trim().length > 120) errors.contactName = 'Enter the account holder’s full name.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) || data.email.length > 254) errors.email = 'Please enter a valid email address.';
-  if (!/^\+[1-9]\d{6,14}$/.test(data.phone.replace(/[\s()-]/g, ''))) errors.phone = 'Use an international phone number starting with + and the country code.';
+  if (!/^\+[1-9]\d{6,14}$/.test(data.phone.replace(/[\s()-]/g, ''))) errors.phone = 'Enter a valid phone number for the selected calling code.';
   if (!COUNTRY_CODES.includes(data.country)) errors.country = 'Choose your country of residence.';
   if (!data.privacyAccepted) errors.privacyAccepted = 'Read and acknowledge the privacy notice.';
   if (data.role === 'learner') {
@@ -45,7 +45,7 @@ export function fileError(file: File | null, kind: 'cv' | 'document' | 'video'):
   const allowed = kind === 'cv' ? ['application/pdf'] : kind === 'video' ? ['video/mp4', 'video/webm', 'video/quicktime'] : ['application/pdf', 'image/jpeg', 'image/png'];
   const extension = file.name.split('.').pop()?.toLowerCase();
   const extensions: Record<string, string[]> = { 'application/pdf': ['pdf'], 'image/jpeg': ['jpg', 'jpeg'], 'image/png': ['png'], 'video/mp4': ['mp4'], 'video/webm': ['webm'], 'video/quicktime': ['mov'] };
-  if (!allowed.includes(file.type) || !extensions[file.type]?.includes(extension || '')) return kind === 'cv' ? 'Upload your CV as a PDF.' : kind === 'video' ? 'Choose an MP4, WebM or MOV video.' : 'Choose a PDF, JPG or PNG document.';
+  if (!allowed.includes(file.type) || !extensions[file.type]?.includes(extension || '')) return kind === 'cv' ? 'Upload your resume as a PDF.' : kind === 'video' ? 'Choose an MP4, WebM or MOV video.' : 'Choose a PDF, JPG or PNG document.';
   return null;
 }
 export function validateFiles(files: ApplicationFiles): Record<string, string> {

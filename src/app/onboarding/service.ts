@@ -1,7 +1,7 @@
 import { db } from '../lib/supabase';
 import { PRIVACY_VERSION, validateDetails, validateFiles, type OnboardingDetails, type ApplicationFiles } from './model';
 
-export const onboardingEnabled = import.meta.env.VITE_ONBOARDING_ENABLED === 'true';
+export const onboardingEnabled = import.meta.env.VITE_ONBOARDING_ENABLED !== 'false';
 export const ONBOARDING_BUCKET = 'onboarding-private';
 export type Submission = { id: string; status: string; role: string };
 
@@ -9,7 +9,7 @@ export type Submission = { id: string; status: string; role: string };
 // private, pre-authorised slots. Never store applicant information in Web Storage
 // or auth metadata, and never generate public object URLs.
 export async function submitOnboarding(details: OnboardingDetails, files: ApplicationFiles, onProgress: (count: number, total: number) => void): Promise<Submission> {
-  if (!onboardingEnabled) throw new Error('Online registration is not open yet. Please contact our team.');
+  if (!onboardingEnabled) throw new Error('Registration is temporarily unavailable. Please try again later.');
   const errors = { ...validateDetails(details), ...(details.role === 'tutor' ? validateFiles(files) : {}) };
   if (Object.keys(errors).length) throw new Error('Check the highlighted fields before continuing.');
   const { data: { user }, error: authError } = await db.auth.getUser();
@@ -48,4 +48,22 @@ export async function submitOnboarding(details: OnboardingDetails, files: Applic
   const finalised = await db.rpc('submit_onboarding', { application_id: data.id });
   if (finalised.error || !finalised.data?.id) throw new Error('Your application was not submitted. Please try again.');
   return finalised.data;
+}
+
+// Auth delivers the link to the verified account, with a fixed same-site
+// destination. No separate mail-provider key is exposed to the browser.
+export function dashboardEmailRedirect(siteOrigin: string): string {
+  const origin = siteOrigin === 'https://tallbridgeinstitute.com' ? 'https://www.tallbridgeinstitute.com' : siteOrigin;
+  return new URL('/dashboard', origin).href;
+}
+
+export async function sendDashboardLink(expectedEmail: string): Promise<void> {
+  const { data: { user }, error } = await db.auth.getUser();
+  if (error || !user?.email_confirmed_at || !user.email) throw new Error('Verify your email address before submitting.');
+  if (user.email.toLowerCase() !== expectedEmail.trim().toLowerCase()) throw new Error('Use the email address of your signed-in account.');
+  const sent = await db.auth.signInWithOtp({
+    email: user.email,
+    options: { shouldCreateUser: false, emailRedirectTo: dashboardEmailRedirect(window.location.origin) },
+  });
+  if (sent.error) throw new Error('We could not send your dashboard email. Please try again shortly.');
 }
