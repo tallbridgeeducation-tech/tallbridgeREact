@@ -1,5 +1,5 @@
 export type SignupRole = 'learner' | 'tutor';
-export const PRIVACY_VERSION = 'onboarding-2026-12-16';
+export const PRIVACY_VERSION = 'onboarding-2026-12-16-notifications';
 export const DOCUMENT_LIMIT = 5 * 1024 * 1024;
 export const CERTIFICATE_TYPES = ['TEFL', 'TESOL', 'CELTA', 'DELTA', 'TOEFL', 'IELTS', 'Bachelor’s degree', 'Master’s degree', 'Doctoral degree', 'Teaching licence', 'Other qualification'] as const;
 export const ID_TYPES = ['Passport', 'National identity card', 'Driver’s licence', 'Residence permit', 'Other government-issued ID'] as const;

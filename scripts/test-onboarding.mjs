@@ -116,7 +116,9 @@ try{
   check(document.getElementById('email').value==='adult@example.test'&&!document.getElementById('password'),'The saved account is used only after a choice');
   await input('contactName','Test Adult');await input('phone','+2348000000000');await input('country','NG');
   check(document.querySelector('label[for=cv]').textContent==='Resume','Resume uses the requested sentence-case spelling');
-  check(document.querySelector('video source').getAttribute('src')==='/media/tutor-video-reference.mp4','Placeholder reference video is playable');
+  check(!document.querySelector('.onboarding-reference-player')&&document.querySelector('.onboarding-video-guide a').getAttribute('href')==='https://youtu.be/mo4vSeuSFwk','The supplied reference is linked and YouTube is not loaded before the visitor chooses to watch');
+  await click(document.querySelector('.onboarding-reference-play'));
+  check(document.querySelector('.onboarding-reference-player').src.includes('/embed/mo4vSeuSFwk')&&document.getElementById('contactName').value==='Test Adult','Watching the supplied reference preserves the application form');
   for(let index=0;index<3;index++)await click(document.querySelector('.onboarding-certificates .onboarding-add'));
   check(document.querySelectorAll('.onboarding-certificate').length===3&&document.querySelector('.onboarding-certificates .onboarding-add').disabled,'Certificate add button stops at three');
   check(document.querySelectorAll('[id^=certificate-file-]').length===0,'Certificate upload appears only after choosing a type');
@@ -137,11 +139,12 @@ try{
   state.uploadError=false;await submit();
   check(document.querySelector('.onboarding-received'),'Upload retry can complete');
   check(document.querySelector('.onboarding-received').textContent.includes('application, documents and video link have been sent successfully')&&document.querySelector('.onboarding-received').textContent.includes('get back to you shortly'),'Tutor confirmation explicitly acknowledges the documents and next steps');
+  check(document.querySelector('.onboarding-received').textContent.includes('adult@example.test'),'Tutor receipt shows the saved contact email');
   check(!state.calls.some(call=>call[0]==='dashboard-email'),'Tutor applications do not request learner dashboard emails');
   check(state.calls.filter(call=>call[0]==='upload').length===6,'A failed upload and retry send only the five document files');
   const prepared=state.calls.find(call=>call[0]==='prepare_onboarding')[1];check(prepared.documents.length===5&&!prepared.documents.some(doc=>doc.slot==='introduction'),'Server receives only five document slots');
   check(prepared.profile.introduction_video_url==='https://youtu.be/example-introduction'&&prepared.profile.video_is_public===true,'Application saves the video URL and Public-sharing declaration');
-  check(prepared.profile.privacy_version==='onboarding-2026-12-16','Privacy version recorded');
+  check(prepared.profile.privacy_version==='onboarding-2026-12-16-notifications','Privacy version recorded');
   check(!Object.keys(localStorage).some(key=>/onboard|application|document|learner/i.test(key)),'No application details or files in persistent browser storage');
   await mount('/signup?role=tutor');await contacts();
   await upload('cv',pdf());await input('identityType','Passport');await upload('identity',picture());await videoLink();

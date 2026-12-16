@@ -8,6 +8,7 @@ export default function PrivacyNotice({ expanded = false }: { expanded?: boolean
     <p>{t('Tall Bridge Education uses these details and documents only for learner registration, tutor recruitment, identity and qualification checks, and related onboarding communications.')}</p>
     <p>{t('We do not sell application data, publish identity documents or introduction videos, use them for AI training, or add applicants to marketing lists.')}</p>
     <p>{t('Your introduction video is hosted on the service you choose. You control its Public sharing settings. Deleting your application removes our saved link, not the video from that service.')}</p>
+    <p>{t('For tutor recruitment, authorised staff receive your application details and documents by email, together with temporary download links. The same retention period applies to recruitment email copies and attachments.')}</p>
     {expanded ? <PrivacyDetails /> : <details><summary>{t('How we protect and use your information')}</summary><PrivacyDetails /></details>}
     {!expanded && <p><Link to="/privacy#onboarding" target="_blank" rel="noopener noreferrer">{t('Read the full privacy policy')}</Link></p>}
   </section>;

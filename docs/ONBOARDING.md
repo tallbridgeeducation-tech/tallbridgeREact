@@ -30,10 +30,9 @@ without embedded credentials, a custom port, spaces or markup, and be at most
 signing in, and are asked to test it in a private browser window. These checks
 validate URL format and record their declaration; they do not verify availability
 or sharing permissions. The server does not fetch or embed submitted links.
-The on-page sample is a real three-second placeholder title card, not
-an example of an approved teacher. Replace its source/poster in `SignupPage.tsx`
-when the owner supplies the reference. Nothing is fetched from an external video
-platform until a deliberate integration replaces the placeholder.
+The owner-supplied reference is https://youtu.be/mo4vSeuSFwk. Visitors choose to
+load its embedded player or open the direct YouTube fallback, keeping their
+application form available. The applicant still provides their own video URL.
 
 The signed-in account owns the application; selecting Tutor is an application
 intent and never grants staff access or a paid-course entitlement. Under-18
@@ -104,7 +103,7 @@ The controller named by the owner is **Tall Bridge Education**. Privacy requests
 go to **support@tallbridgeinstitute.com**. The notice restricts use to registration,
 recruitment, appropriate checks and onboarding communications. Privacy
 acknowledgement and guardian permission are separate, unchecked controls.
-The notice version is `onboarding-2026-12-16`. It explains that applicants control
+The current notice version is `onboarding-2026-12-16-notifications`. It explains that applicants control
 their video on their chosen hosting service. Removing an application removes the
 stored link; it does not remove the source video from that external service.
 
@@ -145,9 +144,10 @@ pause; attempted submissions then show a temporary-unavailability error.
 Email verification is retained; only the explanatory sentence below the account
 heading was removed, as requested by the owner.
 
-1. Review the four files in `supabase/migrations/` against the intended Supabase
+1. Review the five files in `supabase/migrations/` against the intended Supabase
    project and apply missing migrations in order using the normal migration
-   process. All four are already applied to production. The fourth,
+   process. The first four are applied; the fifth notification migration must be
+   applied before the new notice is released. The fourth,
    `20261216140647_tutor_public_video_links.sql`, accepts the new notice version
    and URL flow while allowing
    cached clients with the previous notice version to finish their video uploads.
@@ -155,7 +155,7 @@ heading was removed, as requested by the owner.
    New applications cannot request a video upload slot. Function privileges remain
    explicit and privileged implementations remain private.
    These migrations do not alter the payments table or auth configuration. Use an
-   authorised migration role, never an anonymous/browser credential. All four
+   authorised migration role, never an anonymous/browser credential. The first four
    versions match Supabase's applied history; do not rerun an applied version.
 2. Keep Supabase email confirmation enabled. Allow the site's production and
    approved preview `/signup` and `/dashboard` redirect URLs. The Confirm sign up
@@ -227,8 +227,8 @@ because the connected browser could not reach the local development server.
 
 - `pnpm run test:language`: 515 React/DOM language, route, state and copy checks.
 - `pnpm run test:onboarding`: form/auth/file/retry checks plus local PostgreSQL
-  migration, RLS, manifest, verification and retention checks (107 form/service
-  checks and 77 PostgreSQL checks).
+  migration, RLS, manifest, verification and retention checks (109 form/service
+  checks, 103 PostgreSQL checks and 27 notification checks).
 - `pnpm run build`: production build.
 
 The PostgreSQL tests run all migrations on a disposable PGlite database with small
@@ -269,3 +269,17 @@ the pre-existing leaked-password, payments RLS performance and `pg_net` warnings
 remain outside this revision. No email or physical file API was called by the
 smoke script. The frontend still needs its pull request merged and deployed,
 and Brevo SMTP credentials and real mailbox delivery still need verification.
+
+## Tutor notification revision
+
+The contact email is saved separately from Storage in `onboarding_submissions.email`
+and is now visible on the tutor receipt. The approved notification revision sends
+application details, verified email/Reply-To, attachments and 24-hour document links
+to the owner-selected recruitment inbox. Large applications use numbered parts.
+The first four migrations are applied; the fifth notification migration must be
+applied before releasing the new notice. Dispatch also needs hosting secrets and
+its deployment setup. See [APPLICATION_EMAILS.md](APPLICATION_EMAILS.md).
+
+Supabase Auth SMTP was separately repaired: an authorised password-reset test
+arrived in an owned inbox. PR #6 is merged and deployed. Full new-account signup
+remains a separate production end-to-end check.

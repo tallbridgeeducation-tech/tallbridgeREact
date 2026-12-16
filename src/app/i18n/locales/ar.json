@@ -865,5 +865,10 @@
   "I have set this video to Public, and the link opens without signing in.": "ضبطت هذا الفيديو على «عام»، ويمكن فتح الرابط دون تسجيل الدخول.",
   "Upload your resume, up to three certificates and one identity document, then add a public link to your introduction video. Uploaded documents stay private.": "ارفع سيرتك الذاتية وما يصل إلى ثلاث شهادات ووثيقة هوية واحدة، ثم أضف رابطًا عامًا لفيديو التعريف بك. تبقى المستندات المرفوعة خاصة.",
   "Your application, documents and video link have been sent successfully. The Tall Bridge Education team will review them and get back to you shortly.": "تم إرسال طلبك ومستنداتك ورابط الفيديو بنجاح. سيراجعها فريق Tall Bridge Education ويتواصل معك قريبًا.",
-  "Your introduction video is hosted on the service you choose. You control its Public sharing settings. Deleting your application removes our saved link, not the video from that service.": "تستضيف الخدمة التي تختارها فيديو التعريف بك. أنت تتحكم في إعدادات مشاركته العامة. حذف طلبك يزيل الرابط المحفوظ لدينا، ولا يحذف الفيديو من تلك الخدمة."
+  "Your introduction video is hosted on the service you choose. You control its Public sharing settings. Deleting your application removes our saved link, not the video from that service.": "تستضيف الخدمة التي تختارها فيديو التعريف بك. أنت تتحكم في إعدادات مشاركته العامة. حذف طلبك يزيل الرابط المحفوظ لدينا، ولا يحذف الفيديو من تلك الخدمة.",
+  "Introduction video reference": "فيديو تعريفي نموذجي",
+  "Watch the sample introduction video": "شاهد نموذج فيديو التعريف",
+  "Use this example to plan your own introduction video.": "استخدم هذا النموذج للتخطيط لفيديو التعريف الخاص بك.",
+  "Watch on YouTube": "شاهد على YouTube",
+  "For tutor recruitment, authorised staff receive your application details and documents by email, together with temporary download links. The same retention period applies to recruitment email copies and attachments.": "لأغراض توظيف المدرّسين، يتلقى الموظفون المخوّلون تفاصيل طلبك ومستنداتك عبر البريد الإلكتروني مع روابط تنزيل مؤقتة. وتنطبق مدة الاحتفاظ نفسها على نسخ رسائل التوظيف ومرفقاتها."
 }

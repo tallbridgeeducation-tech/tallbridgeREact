@@ -57,7 +57,10 @@
 .onboarding-add { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; padding: 10px 14px; border: 1px solid #bba7c8; border-radius: 9px; background: white; color: #5b376e; font: 650 .88rem system-ui, sans-serif; cursor: pointer; }
 .onboarding-video-guide { display: grid; gap: 14px; }
 .onboarding-video-guide p { margin: 0; }
-.onboarding-video-guide video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #33224a; border-radius: 12px; }
+.onboarding-reference-player, .onboarding-reference-play { display: block; width: 100%; aspect-ratio: 16/9; min-height: 200px; background: #33224a; border: 0; border-radius: 12px; }
+.onboarding-reference-play { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fffaf4; font: 650 1rem system-ui, sans-serif; padding: 24px; cursor: pointer; }
+.onboarding-reference-play svg { color: var(--lime); }
+.onboarding-video-guide a { color: #5b376e; text-decoration: underline; text-underline-offset: 3px; }
 .onboarding-privacy { padding: 18px; background: #f6f0fa; border-radius: 12px; font-size: .86rem; color: #57425f; }
 .onboarding-privacy p { line-height: 1.65; margin: 0 0 12px; }
 .onboarding-privacy p:last-child { margin-bottom: 0; }
