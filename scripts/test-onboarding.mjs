@@ -9,7 +9,7 @@ import {purgeExpiredOnboarding} from '../server/onboarding-retention.js';
 const {build}=createRequire(import.meta.resolve('vite'))('esbuild');
 const scratch=await mkdtemp(path.join(tmpdir(),'onboarding-'));
 const fixture=path.resolve('tests/onboarding/supabase.mjs');
-await build({stdin:{contents:`export {default as App} from './src/app/App';export * from './src/app/i18n/LanguageProvider';export * from './src/app/onboarding/model';export * from './src/app/onboarding/service';export * from './src/app/onboarding/phone';export * as React from 'react';export {createRoot} from 'react-dom/client';export {BrowserRouter} from 'react-router';export {state,reset,verifiedUser} from './tests/onboarding/supabase.mjs';`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,jsx:'automatic',format:'esm',platform:'browser',outfile:path.join(scratch,'app.mjs'),loader:{'.css':'empty','.png':'dataurl'},alias:{'@supabase/supabase-js':fixture,'@vercel/speed-insights':path.resolve('tests/fixtures/speed-insights.mjs')},define:{'import.meta.env':JSON.stringify({}),'process.env.NODE_ENV':'"development"'}});
+await build({stdin:{contents:`export {default as App} from './src/app/App';export * from './src/app/i18n/LanguageProvider';export * from './src/app/onboarding/model';export * from './src/app/onboarding/service';export * from './src/app/onboarding/auth';export * from './src/app/onboarding/phone';export * as React from 'react';export {createRoot} from 'react-dom/client';export {BrowserRouter} from 'react-router';export {state,reset,verifiedUser} from './tests/onboarding/supabase.mjs';`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,jsx:'automatic',format:'esm',platform:'browser',outfile:path.join(scratch,'app.mjs'),loader:{'.css':'empty','.png':'dataurl'},alias:{'@supabase/supabase-js':fixture,'@vercel/speed-insights':path.resolve('tests/fixtures/speed-insights.mjs')},define:{'import.meta.env':JSON.stringify({}),'process.env.NODE_ENV':'"development"'}});
 const dom=new JSDOM('<html><head><title>Test</title></head><body><div id="root"></div></body></html>',{url:'https://example.test/',pretendToBeVisual:true});
 for(const key of ['window','document','navigator','HTMLElement','HTMLDialogElement','Node','localStorage','MutationObserver','File'])Object.defineProperty(globalThis,key,{value:dom.window[key],configurable:true});
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
@@ -18,19 +18,25 @@ globalThis.requestAnimationFrame=window.requestAnimationFrame.bind(window);globa
 window.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});window.scrollTo=()=>{};HTMLElement.prototype.scrollIntoView=()=>{};window.HTMLMediaElement.prototype.play=()=>Promise.resolve();window.HTMLMediaElement.prototype.pause=()=>{};
 HTMLDialogElement.prototype.showModal=function(){this.open=true};HTMLDialogElement.prototype.close=function(){this.open=false};
 const app=await import(pathToFileURL(path.join(scratch,'app.mjs')));
-const {React,createRoot,BrowserRouter,LanguageProvider,App,state,reset,verifiedUser,emptyDetails,emptyFiles,validateDetails,validateFiles,fileError,submitOnboarding,sendDashboardLink,dashboardEmailRedirect,internationalPhone,callingCode,onboardingEnabled}=app;
+const {React,createRoot,BrowserRouter,LanguageProvider,App,state,reset,verifiedUser,emptyDetails,emptyFiles,validateDetails,validateFiles,fileError,submitOnboarding,sendDashboardLink,dashboardEmailRedirect,internationalPhone,callingCode,onboardingEnabled,publicVideoUrl,authMessage,createOnboardingAccount}=app;
 const {act}=React;let root;let checks=0;
 const check=(value,message)=>{assert.ok(value,message);checks++};
 const pdf=()=>new File(['%PDF-test-data'],'test.pdf',{type:'application/pdf'});
 const picture=()=>new File(['image'],'identity.png',{type:'image/png'});
-const video=()=>new File(['video'],'introduction.mp4',{type:'video/mp4'});
-async function mount(url,{authenticated=false}={}){if(root)await act(async()=>root.unmount());reset();if(authenticated)state.user=verifiedUser();localStorage.clear();window.history.replaceState(null,'',url);root=createRoot(document.getElementById('root'));await act(async()=>root.render(React.createElement(React.StrictMode,null,React.createElement(BrowserRouter,null,React.createElement(LanguageProvider,null,React.createElement(App))))));}
+async function mount(url,{authenticated=false,stale=false}={}){if(root)await act(async()=>root.unmount());reset();if(authenticated)state.user=verifiedUser();if(stale)state.cachedUser=verifiedUser();localStorage.clear();window.history.replaceState(null,'',url);root=createRoot(document.getElementById('root'));await act(async()=>root.render(React.createElement(React.StrictMode,null,React.createElement(BrowserRouter,null,React.createElement(LanguageProvider,null,React.createElement(App))))));}
 async function click(node){assert.ok(node);await act(async()=>node.click())}
 async function input(id,value){const node=document.getElementById(id);assert.ok(node,`Field ${id}`);const setter=Object.getOwnPropertyDescriptor(node instanceof window.HTMLSelectElement?window.HTMLSelectElement.prototype:window.HTMLInputElement.prototype,'value').set;await act(async()=>{setter.call(node,value);node.dispatchEvent(new window.Event(node.tagName==='SELECT'?'change':'input',{bubbles:true}))})}
 async function upload(id,file){const node=document.getElementById(id);assert.ok(node);Object.defineProperty(node,'files',{value:[file],configurable:true});await act(async()=>node.dispatchEvent(new window.Event('change',{bubbles:true})))}
 async function submit(){await act(async()=>document.querySelector('.onboarding-form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true})))}
-async function contacts(){await input('contactName','Test Adult');if(!document.getElementById('email').readOnly)await input('email','adult@example.test');await input('country','NG');await input('phone','08000000000')}
+async function contacts(email='adult@example.test'){await input('contactName','Test Adult');await input('email',email);await input('country','NG');await input('phone','08000000000')}
+async function videoLink(){await input('introductionVideoUrl','https://youtu.be/example-introduction');await click(document.getElementById('videoIsPublic'))}
+async function learnerForm(email='adult@example.test'){await input('learnerName','Test Child');await input('learnerAge','9');await contacts(email);await click(document.getElementById('guardianConsent'));await click(document.getElementById('privacyAccepted'));await input('password','Valid-Password-123');await input('confirm','Valid-Password-123')}
 try{
+  check(publicVideoUrl(' https://youtu.be/example ')==='https://youtu.be/example','Video links are trimmed and normalised');
+  for(const url of ['http://youtu.be/example','https://user:password@example.com/video','javascript:alert(1)','https://localhost/video','https://127.0.0.1/video','https://example.com:444/video','https://example.com/a b','https://example.com/<video>'])check(publicVideoUrl(url)===null,`Invalid video URL rejected: ${url}`);
+  check(authMessage({status:500,name:'AuthRetryableFetchError',message:'Error sending confirmation email'}).includes('verification email'),'SMTP failures are explained as an email-delivery problem');
+  check(authMessage({status:503},'verify').includes('temporarily unavailable'),'A server failure is not reported as an invalid verification code');
+  check(authMessage({status:429}).includes('wait')&&authMessage({code:'weak_password'}).includes('stronger password'),'Rate limits and password errors have actionable messages');
   check(onboardingEnabled,'Registration is available without a preview-only environment flag');
   check(dashboardEmailRedirect('https://tallbridgeinstitute.com')==='https://www.tallbridgeinstitute.com/dashboard','Apex-domain email uses the allowed canonical dashboard destination');
   check(dashboardEmailRedirect('https://example.test')==='https://example.test/dashboard','Approved staging origins retain their own dashboard destination');
@@ -50,8 +56,10 @@ try{
   check(fileError(new File(['pdf'],'file.html',{type:'application/pdf'}),'document')!==null,'Mismatched file extension rejected');
   check(fileError(new File([],'empty.pdf',{type:'application/pdf'}),'cv')!==null,'Empty document rejected');
   const oversize=new File(['x'],'large.pdf',{type:'application/pdf'});Object.defineProperty(oversize,'size',{value:6*1024*1024});check(fileError(oversize,'cv')!==null,'Oversized document rejected');
-  const files={cv:pdf(),identity:picture(),introduction:video(),certificates:[{id:'a',type:'TEFL',file:pdf()},{id:'b',type:'IELTS',file:pdf()},{id:'c',type:'Bachelor’s degree',file:pdf()}]};
+  const files={cv:pdf(),identity:picture(),certificates:[{id:'a',type:'TEFL',file:pdf()},{id:'b',type:'IELTS',file:pdf()},{id:'c',type:'Bachelor’s degree',file:pdf()}]};
   check(!Object.keys(validateFiles(files)).length,'Three valid certificate rows');
+  const tutor={...emptyDetails('tutor'),contactName:'Test Tutor',email:'adult@example.test',phone:'+2348000000000',country:'NG',adultApplicant:true,identityType:'Passport',privacyAccepted:true,introductionVideoUrl:'https://youtu.be/example',videoIsPublic:true};
+  check(!Object.keys(validateDetails(tutor)).length&&!!validateDetails({...tutor,introductionVideoUrl:''}).introductionVideoUrl&&!!validateDetails({...tutor,videoIsPublic:false}).videoIsPublic,'Tutors need a video link and a Public-sharing declaration');
   check(!!validateFiles({...files,certificates:[...files.certificates,{id:'d',type:'TOEFL',file:pdf()}]}).certificates,'Fourth certificate rejected by validation');
   check(!!validateFiles({...files,identity:null}).identity,'Identity document required');
   await mount('/auth?mode=signup');
@@ -88,7 +96,9 @@ try{
   check(document.querySelector('.onboarding-received a').getAttribute('href')==='/dashboard'&&document.querySelector('.onboarding-received').textContent.includes('sent a link'),'Learner confirmation includes the dashboard and email status');
   check(state.calls.find(call=>call[0]==='prepare_onboarding')[1].profile.phone==='+2348000000000','Form submits the international phone number');
   await mount('/signup?role=learner',{authenticated:true});
-  await input('learnerName','Test Child');await input('learnerAge','9');await contacts();await click(document.getElementById('guardianConsent'));await click(document.getElementById('privacyAccepted'));
+  await input('learnerName','Test Child');await input('learnerAge','9');await contacts();
+  check(document.getElementById('password'),'Typing or autofilling the saved email does not silently choose that account');
+  await click(document.getElementById('useSavedAccount'));await click(document.getElementById('guardianConsent'));await click(document.getElementById('privacyAccepted'));
   state.emailError=true;await submit();
   check(document.querySelector('.onboarding-received')&&document.querySelector('.onboarding-received').textContent.includes('registration is saved, but'),'Email failure does not undo or misreport a saved registration');
   check(document.querySelector('.onboarding-email-again').disabled,'Resend cooldown prevents repeated email requests');
@@ -98,18 +108,27 @@ try{
   await assert.rejects(()=>sendDashboardLink('another@example.test'));checks++;
   state.user={...verifiedUser(),email_confirmed_at:null};await assert.rejects(()=>sendDashboardLink('adult@example.test'));checks++;
   await mount('/signup?role=tutor',{authenticated:true});
+  check(document.getElementById('email').value===''&&!document.getElementById('email').readOnly,'A saved session never fills or locks the email field');
+  await input('email','new@example.test');
+  await act(async()=>{for(const callback of state.listeners)callback('TOKEN_REFRESHED',{user:verifiedUser()})});
+  check(document.getElementById('email').value==='new@example.test','A token refresh cannot overwrite a typed email');
+  await click(document.getElementById('useSavedAccount'));
+  check(document.getElementById('email').value==='adult@example.test'&&!document.getElementById('password'),'The saved account is used only after a choice');
   await input('contactName','Test Adult');await input('phone','+2348000000000');await input('country','NG');
-  check(document.getElementById('email').readOnly,'Signed-in email cannot be substituted');
   check(document.querySelector('label[for=cv]').textContent==='Resume','Resume uses the requested sentence-case spelling');
   check(document.querySelector('video source').getAttribute('src')==='/media/tutor-video-reference.mp4','Placeholder reference video is playable');
-  for(let index=0;index<3;index++)await click(document.querySelector('.onboarding-add'));
-  check(document.querySelectorAll('.onboarding-certificate').length===3&&document.querySelector('.onboarding-add').disabled,'Certificate add button stops at three');
+  for(let index=0;index<3;index++)await click(document.querySelector('.onboarding-certificates .onboarding-add'));
+  check(document.querySelectorAll('.onboarding-certificate').length===3&&document.querySelector('.onboarding-certificates .onboarding-add').disabled,'Certificate add button stops at three');
   check(document.querySelectorAll('[id^=certificate-file-]').length===0,'Certificate upload appears only after choosing a type');
   const selects=[...document.querySelectorAll('.onboarding-certificate select')];
   for(let index=0;index<selects.length;index++){await input(selects[index].id,['TEFL','IELTS','Bachelor’s degree'][index]);const id=selects[index].id.replace('certificate-','certificate-file-');await upload(id,pdf())}
-  await upload('cv',pdf());await input('identityType','Passport');await upload('identity',picture());await upload('introduction',video());
+  await upload('cv',pdf());await input('identityType','Passport');await upload('identity',picture());await videoLink();
   check(!document.getElementById('identity').multiple,'Identity accepts a single file');
   check(document.querySelectorAll('.onboarding-certificates input[type=file]').length===3,'Three certificate documents can be attached');
+  check(!document.getElementById('introduction')&&document.getElementById('introductionVideoUrl').type==='url','Introduction video is a URL field with no file upload');
+  await click(document.getElementById('useAnotherEmail'));
+  check(document.getElementById('email').value===''&&document.getElementById('contactName').value==='Test Adult'&&document.querySelectorAll('.onboarding-selected-file').length===5,'Using another email preserves contact details and selected documents');
+  await click(document.getElementById('useSavedAccount'));
   await click(document.getElementById('privacyAccepted'));await click(document.getElementById('adultApplicant'));
   state.uploadError=true;await submit();
   check(!document.querySelector('.onboarding-received'),'Failed upload is not reported as submitted');
@@ -117,25 +136,46 @@ try{
   check(document.querySelector('.onboarding-selected-file'),'Selected files remain available after a failed upload');
   state.uploadError=false;await submit();
   check(document.querySelector('.onboarding-received'),'Upload retry can complete');
-  check(document.querySelector('.onboarding-received').textContent.includes('application and documents have been sent successfully')&&document.querySelector('.onboarding-received').textContent.includes('get back to you shortly'),'Tutor confirmation explicitly acknowledges the documents and next steps');
+  check(document.querySelector('.onboarding-received').textContent.includes('application, documents and video link have been sent successfully')&&document.querySelector('.onboarding-received').textContent.includes('get back to you shortly'),'Tutor confirmation explicitly acknowledges the documents and next steps');
   check(!state.calls.some(call=>call[0]==='dashboard-email'),'Tutor applications do not request learner dashboard emails');
-  check(state.calls.filter(call=>call[0]==='upload'&&!state.uploadError).length>=6,'Required files and three certificates uploaded');
-  const prepared=state.calls.find(call=>call[0]==='prepare_onboarding')[1];check(prepared.documents.length===6,'Server receives six explicit slots');
-  check(prepared.profile.privacy_version==='onboarding-2026-12-14','Privacy version recorded');
+  check(state.calls.filter(call=>call[0]==='upload').length===6,'A failed upload and retry send only the five document files');
+  const prepared=state.calls.find(call=>call[0]==='prepare_onboarding')[1];check(prepared.documents.length===5&&!prepared.documents.some(doc=>doc.slot==='introduction'),'Server receives only five document slots');
+  check(prepared.profile.introduction_video_url==='https://youtu.be/example-introduction'&&prepared.profile.video_is_public===true,'Application saves the video URL and Public-sharing declaration');
+  check(prepared.profile.privacy_version==='onboarding-2026-12-16','Privacy version recorded');
   check(!Object.keys(localStorage).some(key=>/onboard|application|document|learner/i.test(key)),'No application details or files in persistent browser storage');
   await mount('/signup?role=tutor');await contacts();
-  await upload('cv',pdf());await input('identityType','Passport');await upload('identity',picture());await upload('introduction',video());
+  await upload('cv',pdf());await input('identityType','Passport');await upload('identity',picture());await videoLink();
   await click(document.getElementById('privacyAccepted'));await click(document.getElementById('adultApplicant'));
   await input('password','Valid-Password-123');await input('confirm','Valid-Password-123');await submit();
   check(document.getElementById('verification-code')&&!state.calls.some(call=>call[0]==='upload'),'Tutor signup still requires verification before uploading');
-  await input('verification-code','123456');await submit();
-  check(document.querySelector('.onboarding-received')&&state.calls.filter(call=>call[0]==='upload').length===3,'Verified tutors with no optional certificates get a confirmation after all required uploads');
+  state.uploadError=true;await input('verification-code','123456');await submit();
+  check(!document.querySelector('.onboarding-received')&&document.getElementById('verification-code'),'An upload failure after verification keeps a retry view');
+  state.uploadError=false;await submit();
+  check(state.calls.filter(call=>call[0]==='verify').length===1,'A retry uses the matching verified account without reusing the one-time code');
+  check(document.querySelector('.onboarding-received')&&state.calls.filter(call=>call[0]==='upload').length===3,'Verified tutors without certificates upload only the two required documents after a failed attempt');
   check(!state.calls.some(call=>call[0]==='dashboard-email'),'Tutor verification does not trigger a learner email');
+  await mount('/signup?role=learner',{authenticated:true});
+  await learnerForm('new@example.test');await submit();
+  check(state.calls.find(call=>call[0]==='signout')[1].scope==='local'&&state.calls.find(call=>call[0]==='signup')[1].email==='new@example.test','A different email signs out this device before new signup');
+  check(document.getElementById('verification-code')&&!state.calls.some(call=>call[0]==='prepare_onboarding'),'An old verified account does not skip verification of the new email');
+  state.user=verifiedUser();await input('verification-code','123456');await submit();
+  check(state.calls.find(call=>call[0]==='verify')[1].email==='new@example.test'&&state.calls.find(call=>call[0]==='dashboard-email')[1].email==='new@example.test','Verification and the dashboard email use the new applicant address');
+  await mount('/signup?role=learner',{stale:true});
+  check(document.getElementById('email').value===''&&!document.getElementById('useSavedAccount'),'An obsolete cached session is not presented as a verified account');
+  await learnerForm('fresh@example.test');state.signupError={status:500,name:'AuthRetryableFetchError',code:'unexpected_failure',message:'Error sending confirmation email'};await submit();
+  check(document.querySelector('.onboarding-error-summary').textContent.includes('verification email')&&!document.getElementById('verification-code'),'SMTP rejection shows an honest error and keeps the form');
+  check(document.getElementById('email').value==='fresh@example.test'&&document.getElementById('learnerName').value==='Test Child'&&!state.calls.some(call=>call[0]==='prepare_onboarding'),'Email failure preserves the form and submits no application');
+  state.signupError=null;state.duplicateSignup=true;await submit();
+  check(document.querySelector('.onboarding-error-summary').textContent.includes('log in or reset your password')&&!document.getElementById('verification-code'),'An obfuscated existing-account response offers login or password reset');
+  check(document.querySelector('.onboarding-login a[href="/forgot-password"]'),'Password reset is reachable from the form');
+  state.user=verifiedUser();state.signOutError={message:'offline'};state.duplicateSignup=false;
+  const attempted=state.calls.filter(call=>call[0]==='signup').length;await submit();
+  check(state.calls.filter(call=>call[0]==='signup').length===attempted&&document.querySelector('.onboarding-error-summary').textContent.includes('switch accounts'),'A failed session switch cannot continue signup with the old account');
   await mount('/signup?role=tutor');
   const language=document.querySelector('.site-language select');await act(async()=>{language.value='ar';language.dispatchEvent(new window.Event('change',{bubbles:true}))});
   check(document.documentElement.dir==='rtl'&&document.querySelector('.onboarding-card h1').textContent==='طلب التدريس','Arabic form and direction');
   await mount('/signup?role=tutor',{authenticated:true});
-  await click(document.querySelector('.onboarding-add'));await click(document.querySelector('.onboarding-certificate button'));
+  await click(document.querySelector('.onboarding-certificates .onboarding-add'));await click(document.querySelector('.onboarding-certificate button'));
   check(document.querySelectorAll('.onboarding-certificate').length===0,'Certificate entry removal');
   await mount('/auth?mode=signup&course=esl');check(document.querySelector('.auth-page'),'Existing professional-course account signup is preserved');
   // Retention only deletes a record after private storage deletion succeeds.

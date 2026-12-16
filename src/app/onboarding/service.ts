@@ -1,5 +1,5 @@
 import { db } from '../lib/supabase';
-import { PRIVACY_VERSION, validateDetails, validateFiles, type OnboardingDetails, type ApplicationFiles } from './model';
+import { PRIVACY_VERSION, publicVideoUrl, validateDetails, validateFiles, type OnboardingDetails, type ApplicationFiles } from './model';
 
 export const onboardingEnabled = import.meta.env.VITE_ONBOARDING_ENABLED !== 'false';
 export const ONBOARDING_BUCKET = 'onboarding-private';
@@ -13,12 +13,12 @@ export async function submitOnboarding(details: OnboardingDetails, files: Applic
   const errors = { ...validateDetails(details), ...(details.role === 'tutor' ? validateFiles(files) : {}) };
   if (Object.keys(errors).length) throw new Error('Check the highlighted fields before continuing.');
   const { data: { user }, error: authError } = await db.auth.getUser();
-  if (authError || !user?.email_confirmed_at) throw new Error('Verify your email address before submitting.');
+  if (authError || !user) throw new Error('Your saved sign-in has expired. Log in again or use another email.');
+  if (!user.email_confirmed_at) throw new Error('Verify your email address before submitting.');
   if (user.email?.toLowerCase() !== details.email.trim().toLowerCase()) throw new Error('Use the email address of your signed-in account.');
   const uploads = details.role === 'learner' ? [] : [
     { slot: 'cv', file: files.cv!, document_type: 'CV' },
     { slot: 'identity', file: files.identity!, document_type: details.identityType },
-    { slot: 'introduction', file: files.introduction!, document_type: 'Introduction video' },
     ...files.certificates.map((certificate, index) => ({ slot: `certificate-${index + 1}`, file: certificate.file!, document_type: certificate.type })),
   ];
   const { data, error } = await db.rpc('prepare_onboarding', {
@@ -29,6 +29,8 @@ export async function submitOnboarding(details: OnboardingDetails, files: Applic
       guardian: details.role === 'learner' && details.registeringFor === 'child',
       guardian_consent: details.role === 'learner' && details.registeringFor === 'child' && details.guardianConsent,
       adult_applicant: details.role === 'tutor' && details.adultApplicant,
+      introduction_video_url: details.role === 'tutor' ? publicVideoUrl(details.introductionVideoUrl) : null,
+      video_is_public: details.role === 'tutor' && details.videoIsPublic,
       privacy_version: PRIVACY_VERSION, privacy_accepted: details.privacyAccepted,
     },
     documents: uploads.map(({ slot, file, document_type }) => ({ slot, document_type, mime: file.type, bytes: file.size })),
