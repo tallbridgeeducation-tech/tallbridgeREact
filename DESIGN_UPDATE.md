@@ -122,3 +122,12 @@ Escape interactions, and translated dynamic replies. `pnpm run build` checks the
 production bundle. DOM checks do not establish pixel layout or native modal focus;
 a real desktop/mobile visual review is still required before release. The only
 new dependency is the development-only DOM test runner `jsdom`.
+
+## Tutor reference and notifications
+
+The supplied YouTube reference replaces the placeholder, and tutor receipts show
+the contact email. A private queue and server worker deliver saved application
+details, verified email/Reply-To, attachments and 24-hour document links to the
+authorised recruitment inbox. Large applications use numbered emails. Email-copy
+retention remains a staff responsibility. The full admin dashboard is a later
+phase. See [APPLICATION_EMAILS.md](docs/APPLICATION_EMAILS.md) for deployment setup.

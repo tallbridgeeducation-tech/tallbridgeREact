@@ -865,5 +865,10 @@
   "I have set this video to Public, and the link opens without signing in.": "我已将此视频设为公开，此链接无需登录即可打开。",
   "Upload your resume, up to three certificates and one identity document, then add a public link to your introduction video. Uploaded documents stay private.": "请上传简历、最多三份证书和一份身份证明，然后添加自我介绍视频的公开链接。上传的文件将保持私密。",
   "Your application, documents and video link have been sent successfully. The Tall Bridge Education team will review them and get back to you shortly.": "您的申请、文件和视频链接已成功提交。Tall Bridge Education 团队将审核并尽快与您联系。",
-  "Your introduction video is hosted on the service you choose. You control its Public sharing settings. Deleting your application removes our saved link, not the video from that service.": "您的自我介绍视频由您选择的服务托管。您可自行控制其公开分享设置。删除申请会移除我们保存的链接，但不会删除该服务上的视频。"
+  "Your introduction video is hosted on the service you choose. You control its Public sharing settings. Deleting your application removes our saved link, not the video from that service.": "您的自我介绍视频由您选择的服务托管。您可自行控制其公开分享设置。删除申请会移除我们保存的链接，但不会删除该服务上的视频。",
+  "Introduction video reference": "自我介绍视频示例",
+  "Watch the sample introduction video": "观看自我介绍视频示例",
+  "Use this example to plan your own introduction video.": "请参考此示例来准备您自己的自我介绍视频。",
+  "Watch on YouTube": "在 YouTube 上观看",
+  "For tutor recruitment, authorised staff receive your application details and documents by email, together with temporary download links. The same retention period applies to recruitment email copies and attachments.": "为招聘教师，授权工作人员会通过电子邮件收到您的申请信息、文件以及临时下载链接。招聘邮件副本和附件适用相同的保留期限。"
 }

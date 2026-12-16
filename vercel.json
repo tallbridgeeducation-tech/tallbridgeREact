@@ -5,6 +5,10 @@
       "destination": "/index.html"
     }
   ],
+  "functions": {
+    "api/onboarding-notify.js": { "maxDuration": 60 },
+    "api/onboarding-retention.js": { "maxDuration": 60 }
+  },
   "crons": [
     {
       "path": "/api/onboarding-retention",

@@ -8,7 +8,7 @@
     "dev": "vite --config vite.config.ts",
     "build": "vite build",
     "test:language": "node scripts/test-language.mjs",
-    "test:onboarding": "node scripts/test-onboarding.mjs && node scripts/test-onboarding-database.mjs"
+    "test:onboarding": "node scripts/test-onboarding.mjs && node scripts/test-onboarding-database.mjs && node scripts/test-onboarding-notifications.mjs"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",

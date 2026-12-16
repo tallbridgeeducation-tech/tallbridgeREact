@@ -10,6 +10,7 @@ import { onboardingEnabled, submitOnboarding, sendDashboardLink } from './servic
 import { authMessage, createOnboardingAccount } from './auth';
 import { PHONE_COUNTRIES, hasCallingCode, callingCode, internationalPhone, pastedPhone, type CountryCode } from './phone';
 import PrivacyNotice from './PrivacyNotice';
+import IntroductionReference from './IntroductionReference';
 import '../styles/onboarding.css';
 
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
@@ -197,7 +198,7 @@ export default function SignupPage() {
       </aside>
       <section className="onboarding-card" aria-busy={busy}>
         {view === 'received' ? <div className="onboarding-received"><CheckCircle2 size={52} aria-hidden="true" /><h1 ref={title} tabIndex={-1}>{t(role === 'learner' ? 'Registration received' : 'Application received')}</h1>
-          {role === 'tutor' ? <><p>{t('Your application, documents and video link have been sent successfully. The Tall Bridge Education team will review them and get back to you shortly.')}</p><Link className="cta" to="/">{t('Go to homepage')}</Link></> : <>
+          {role === 'tutor' ? <><p>{t('Your application, documents and video link have been sent successfully. The Tall Bridge Education team will review them and get back to you shortly.')}</p><p><strong>{t('Email address')}:</strong> <span dir="auto" translate="no">{details.email}</span></p><Link className="cta" to="/">{t('Go to homepage')}</Link></> : <>
             <p>{t('Your learner registration is complete. You can open your dashboard below.')}</p>
             <p role="status">{t(dashboardEmail === 'sent' ? 'We’ve sent a link to your email so you can open your dashboard.' : dashboardEmail === 'failed' ? 'Your registration is saved, but we could not send the dashboard email yet. You can open your dashboard now or try sending the email again.' : 'Sending your dashboard link...')}</p>
             <Link className="cta" to="/dashboard">{t('Go to dashboard')}</Link>
@@ -255,10 +256,7 @@ export default function SignupPage() {
               </fieldset>
               <Field id="identityType" label="Means of identification" error={errors.identityType}><select id="identityType" required value={details.identityType} onChange={event => change('identityType', event.target.value)} {...inputProps('identityType')}><option value="">{t('Choose one type of identification')}</option>{ID_TYPES.map(value => <option key={value} value={value}>{t(value)}</option>)}</select></Field>
               <FileField id="identity" label="Identity document — one file only" kind="document" value={files.identity} error={errors.identity} onChange={(file, issue) => setFile('identity', file, issue)} />
-              <section className="onboarding-video-guide"><h2>{t('Your introduction video')}</h2><p>{t('Introduce yourself, share who you teach, and demonstrate a short, friendly teaching moment. Aim for one to two minutes. Do not show identity documents or personal contact details in the video.')}</p>
-                <video controls playsInline preload="none" poster="/media/tutor-video-reference.svg" aria-label={t('Placeholder introduction video reference')}><source src="/media/tutor-video-reference.mp4" type="video/mp4" /></video>
-                <p className="onboarding-help">{t('Placeholder only. The introduction-video reference will be added here.')}</p>
-              </section>
+              <IntroductionReference />
               <Field id="introductionVideoUrl" label="Introduction video link" error={errors.introductionVideoUrl}><input id="introductionVideoUrl" name="introductionVideoUrl" type="url" inputMode="url" required maxLength={2048} dir="ltr" placeholder="https://..." value={details.introductionVideoUrl} onChange={event => change('introductionVideoUrl', event.target.value)} aria-describedby={`introductionVideoUrl-help${errors.introductionVideoUrl ? ' introductionVideoUrl-error' : ''}`} aria-invalid={!!errors.introductionVideoUrl} /></Field>
               <p id="introductionVideoUrl-help" className="onboarding-help">{t('Set your video sharing to Public so anyone with the link can watch without signing in. Test it in a private browser window before submitting.')}</p>
               <label className="onboarding-check"><input id="videoIsPublic" type="checkbox" checked={details.videoIsPublic} onChange={event => change('videoIsPublic', event.target.checked)} {...inputProps('videoIsPublic')} />{t('I have set this video to Public, and the link opens without signing in.')}</label>
