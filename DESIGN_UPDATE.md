@@ -65,6 +65,18 @@ setup has been applied and verified; function grants account for Supabase's
 default API-role privileges. See [ONBOARDING.md](docs/ONBOARDING.md) for setup,
 testing and limits.
 
+Signup now leaves email editable and offers a saved account as an explicit choice.
+Using a different email preserves the form, signs out only the current device
+before account creation, and verifies the new address before submission. Tutors
+provide a Public HTTPS introduction-video link instead of uploading a video;
+Resume, identity and up to three certificate documents remain private uploads.
+The placeholder reference video stays in place. All new copy is translated.
+The new privacy notice records version `onboarding-2026-12-16` and explains how
+the applicant controls video sharing. The matching migration is applied and its
+hosted synthetic checks passed. Production signup delivery also requires the owner to
+correct Brevo's rejected SMTP login; frontend changes do not repair that setting.
+See `docs/ONBOARDING.md` for the evidence, setup and verification limits.
+
 ## Site languages
 
 The language selector now supports English, Simplified Chinese, Arabic, Spanish,

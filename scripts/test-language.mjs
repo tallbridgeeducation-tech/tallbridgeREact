@@ -87,6 +87,8 @@ function missingText() {
   function inspect(value) {
     const key = value.trim().replace(/\s+/g, ' ');
     if (!/[A-Za-z]/.test(key) || names.has(key) || dictionary[key] || templates.some(r => r.test(key))) return;
+    // Literal URL examples (such as https://...) are protocol syntax.
+    if (/^https?:\/\/[^\s]+$/.test(key)) return;
     if (/^[\w./+-]+@[\w.-]+$/.test(key) || /^you@example.com$/.test(key) || /^US\$\d/.test(key) || /^[A-Za-z_]+\/[A-Za-z_]+$/.test(key) || /^[A-Z]{1,3}$/.test(key)) return;
     if (/^\d/.test(key) && !/[a-z]{3}/.test(key)) return;
     if (/^(January|February|March|April|May|June|July|August|September|October|November|December) (?:\d{1,2}, )?\d{4}$/.test(key)) return;

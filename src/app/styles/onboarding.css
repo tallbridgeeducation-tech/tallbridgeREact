@@ -27,6 +27,9 @@
 .onboarding-back, .onboarding-text-button { display: inline-flex; align-items: center; gap: 7px; border: none; background: none; font: 650 .87rem system-ui, sans-serif; color: #5b376e; cursor: pointer; padding: 8px 0; min-height: 44px; }
 .onboarding-back { margin-bottom: 18px; }
 .onboarding-form { display: grid; gap: 20px; }
+.onboarding-account-choice { border: 1px solid #dfd0e7; background: #f8f3fb; border-radius: 12px; padding: 16px; font-size: .9rem; overflow-wrap: anywhere; }
+.onboarding-account-choice p { margin: 0 0 10px; }
+.onboarding-account-choice > div { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .onboarding-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .onboarding-field { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .onboarding-field > label, .onboarding-form legend { color: #44304f; font-weight: 700; font-size: .9rem; }

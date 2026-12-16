@@ -7,6 +7,7 @@ export default function PrivacyNotice({ expanded = false }: { expanded?: boolean
     {expanded && <h2 id="onboarding-privacy-title">{t('Learner and tutor application privacy notice')}</h2>}
     <p>{t('Tall Bridge Education uses these details and documents only for learner registration, tutor recruitment, identity and qualification checks, and related onboarding communications.')}</p>
     <p>{t('We do not sell application data, publish identity documents or introduction videos, use them for AI training, or add applicants to marketing lists.')}</p>
+    <p>{t('Your introduction video is hosted on the service you choose. You control its Public sharing settings. Deleting your application removes our saved link, not the video from that service.')}</p>
     {expanded ? <PrivacyDetails /> : <details><summary>{t('How we protect and use your information')}</summary><PrivacyDetails /></details>}
     {!expanded && <p><Link to="/privacy#onboarding" target="_blank" rel="noopener noreferrer">{t('Read the full privacy policy')}</Link></p>}
   </section>;

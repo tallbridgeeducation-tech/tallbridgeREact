@@ -18,13 +18,19 @@ and pasted international numbers before submission; no IP geolocation is used.
 | Path | Details | Documents |
 | --- | --- | --- |
 | Learner | Learner's name and age; adult account holder's name, email, phone and country; parent/guardian permission where relevant | None |
-| Tutor | Name, email, phone, country, adult-applicant declaration | One PDF Resume; zero to three certificates, each with a qualification type; one identity document and identity type; one introduction video |
+| Tutor | Name, email, phone, country, adult-applicant declaration; introduction-video HTTPS link and Public-sharing declaration | One PDF Resume; zero to three certificates, each with a qualification type; one identity document and identity type |
 
 Certificates include TEFL, TESOL, CELTA, DELTA, TOEFL, IELTS, academic degrees,
 teaching licences and another qualification. Identity choices are passport,
 national ID, driving licence, residence permit or another government-issued ID.
-Documents are PDF/JPG/PNG up to 5 MiB; CVs are PDF only. Videos are MP4/WebM/MOV up
-to 50 MiB. The on-page sample is a real three-second placeholder title card, not
+Documents are PDF/JPG/PNG up to 5 MiB; CVs are PDF only. Applicants provide a video
+link instead of uploading a video. The link must use HTTPS and a domain name,
+without embedded credentials, a custom port, spaces or markup, and be at most
+2,048 characters. Applicants must set sharing to Public, confirm it opens without
+signing in, and are asked to test it in a private browser window. These checks
+validate URL format and record their declaration; they do not verify availability
+or sharing permissions. The server does not fetch or embed submitted links.
+The on-page sample is a real three-second placeholder title card, not
 an example of an approved teacher. Replace its source/poster in `SignupPage.tsx`
 when the owner supplies the reference. Nothing is fetched from an external video
 platform until a deliberate integration replaces the placeholder.
@@ -44,13 +50,22 @@ and policy version and leaves every application pending review.
    preference and ordinary authentication session follow their existing policies.
 2. Email/password signup uses Supabase Auth. Only the adult account holder's name
    is added to authentication metadata; a child's details and all documents are
-   excluded. An existing verified account can submit directly.
+   excluded. Email starts empty and remains editable. A verified saved account
+   appears as an optional choice; using another email keeps form details and file
+   selections. Background auth events never overwrite typed email. New signup
+   signs out only this device's session first; a failed switch blocks signup rather
+   than accidentally submitting under the old account. An explicitly chosen
+   existing verified account can submit directly. Verification and upload retries
+   check the current server-verified account against the pending form's email.
+   Existing-account responses offer login/password reset, while delivery failures,
+   rate limits and service/network errors show distinct translated messages.
 3. Supabase email verification is required before `prepare_onboarding` can create
    the private application record. Files are then uploaded directly to private
    Supabase Storage. Application bytes never pass through a Vercel request body.
 4. SQL validates contact fields, country, learner/guardian rules, privacy version,
    document types, size declarations, duplicate slots and the three-certificate
-   limit. It gives each owner six bounded document slots under UUID paths. RLS
+   limit and the video URL/Public declaration for new tutor applications. It gives
+   each new tutor at most five bounded document slots under UUID paths. RLS
    denies cross-account reads and updates, and restrictive Storage policies protect
    the bucket even if other buckets have permissive policies.
    Public registration RPCs use `SECURITY INVOKER` wrappers; the implementations
@@ -89,6 +104,9 @@ The controller named by the owner is **Tall Bridge Education**. Privacy requests
 go to **support@tallbridgeinstitute.com**. The notice restricts use to registration,
 recruitment, appropriate checks and onboarding communications. Privacy
 acknowledgement and guardian permission are separate, unchecked controls.
+The notice version is `onboarding-2026-12-16`. It explains that applicants control
+their video on their chosen hosting service. Removing an application removes the
+stored link; it does not remove the source video from that external service.
 
 Unsuccessful tutor applications are retained for **three calendar months after
 the decision**, as selected by the owner. Draft upload records expire after seven
@@ -123,17 +141,21 @@ Primary sources consulted:
 
 Registration is enabled by default in this revision, and the review-only banner
 has been removed. `VITE_ONBOARDING_ENABLED=false` remains an optional operational
-pause; attempted submissions then show a temporary-unavailability error. The
-previous default-off build remains in place until this revision is deployed.
+pause; attempted submissions then show a temporary-unavailability error.
 Email verification is retained; only the explanatory sentence below the account
 heading was removed, as requested by the owner.
 
-1. Review the three files in `supabase/migrations/` against the intended Supabase
+1. Review the four files in `supabase/migrations/` against the intended Supabase
    project and apply missing migrations in order using the normal migration
-   process. They create new onboarding tables/functions and a private bucket,
-   explicitly restrict function grants, and isolate privileged implementations.
-   They do not alter the existing payments table or auth configuration. Use an
-   authorised migration role, never an anonymous/browser credential. The checked-in
+   process. All four are already applied to production. The fourth,
+   `20261216140647_tutor_public_video_links.sql`, accepts the new notice version
+   and URL flow while allowing
+   cached clients with the previous notice version to finish their video uploads.
+   Existing video objects and the bucket's 50 MiB legacy limit are preserved.
+   New applications cannot request a video upload slot. Function privileges remain
+   explicit and privileged implementations remain private.
+   These migrations do not alter the payments table or auth configuration. Use an
+   authorised migration role, never an anonymous/browser credential. All four
    versions match Supabase's applied history; do not rerun an applied version.
 2. Keep Supabase email confirmation enabled. Allow the site's production and
    approved preview `/signup` and `/dashboard` redirect URLs. The Confirm sign up
@@ -143,7 +165,9 @@ heading was removed, as requested by the owner.
    prepared in `supabase/templates/dashboard-link.html`, with suggested subject
    **Your Tall Bridge dashboard**. If using it, apply only that template and the narrow
    dashboard redirect; retain existing login/recovery settings. Configure a
-   production SMTP sender where needed. Supabase's email limits still apply;
+   production SMTP sender where needed. Repair the Brevo authentication failure
+   documented below before expecting signup emails to succeed. Supabase's email
+   limits still apply;
    validate delivery and opening the link using an owned test mailbox.
 3. Provision the staff review process and test isolation with two synthetic users
    in the real staging project. Review service-role access and scan/private
@@ -169,8 +193,8 @@ The three onboarding migrations have been applied to project
 three-calendar-month expiry rules were verified on that database. Hosted
 functional checks passed using synthetic Auth/application rows inside a single
 rolled-back transaction; no test accounts, application records, emails or files
-were retained or sent. `scripts/onboarding-hosted-smoke.sql` contains that check
-for an authorised administrator to rerun as a whole file.
+were retained or sent. `scripts/onboarding-hosted-smoke.sql` now checks the new video-link flow;
+an authorised administrator can run it as a whole file after the fourth migration.
 
 Live verification found that the project's default privileges grant function
 execution directly to `anon`, `authenticated` and `service_role`. Revoking only
@@ -203,8 +227,8 @@ because the connected browser could not reach the local development server.
 
 - `pnpm run test:language`: 515 React/DOM language, route, state and copy checks.
 - `pnpm run test:onboarding`: form/auth/file/retry checks plus local PostgreSQL
-  migration, RLS, manifest, verification and retention checks (77 form/service
-  checks and 52 PostgreSQL checks).
+  migration, RLS, manifest, verification and retention checks (107 form/service
+  checks and 77 PostgreSQL checks).
 - `pnpm run build`: production build.
 
 The PostgreSQL tests run all migrations on a disposable PGlite database with small
@@ -212,3 +236,36 @@ fixtures for Supabase's auth and storage schemas. They verify SQL behaviour but
 are not a test of the hosted Supabase API, delivery of real emails, physical file
 storage, malware scanning, real-world guardian authority or actual hosting cron.
 DOM tests do not prove browser-native focus handling or desktop/mobile pixel layout.
+
+## Signup investigation — 16 December 2026
+
+The previous frontend copied a remembered account into the email input and made
+the input read-only. This revision removes both behaviours, provides an explicit
+saved-account choice and safely switches this device before creating a new account.
+
+Recent production Auth logs show four failed confirmation-email requests and one
+failed recovery-email request with SMTP `535 5.7.8 Authentication failed`. Edge
+logs also show HTTP 500 responses from `/auth/v1/signup`. A read-only dashboard
+check confirmed custom SMTP is enabled with `smtp-relay.brevo.com` on port `587`.
+This is an email-provider login rejection; changing frontend validation cannot
+repair it. No credentials were read, replaced or placed in source control.
+
+An account owner must verify the SMTP **Login** and use a valid Brevo **SMTP key**
+in Supabase's SMTP Username/Password fields, then save. Brevo distinguishes the
+SMTP key from an account password or API key; do not paste any key into chat or
+source files. Follow [Brevo's SMTP authentication guidance](https://help.brevo.com/hc/en-us/articles/115000188150-Troubleshooting-Issues-with-Brevo-SMTP).
+Email confirmation remains enabled. After the owner updates the sender login,
+test one learner and tutor signup with an owned mailbox and check verification
+delivery, completed submission and the learner dashboard email. Do not claim
+delivery is fixed until those hosted checks succeed.
+
+The owner approved publishing the fixes and applying the database update on
+16 December 2026. The video-link migration has now been applied to project
+`zpcbdutzazgfylxkjjag` as version `20261216140647`; the local filename matches
+that applied history. The hosted synthetic smoke script passed and rolled back
+all its fixtures, and authenticated-only function privileges were verified.
+Security, performance and health advisor checks completed with no new findings;
+the pre-existing leaked-password, payments RLS performance and `pg_net` warnings
+remain outside this revision. No email or physical file API was called by the
+smoke script. The frontend still needs its pull request merged and deployed,
+and Brevo SMTP credentials and real mailbox delivery still need verification.

@@ -1,4 +1,5 @@
 -- Administrator-only functional smoke check. Run the whole file in one connection.
+-- Requires all four onboarding migrations, including Public video links.
 -- Uses only synthetic rows, rolls them back, and does not call email or file APIs.
 begin;
 do $test$
@@ -11,9 +12,9 @@ declare
   tutor_application jsonb;
   repeat_application jsonb;
   submitted jsonb;
-  profile jsonb := '{"role":"learner","contact_name":"Synthetic Parent","phone":"+2348000000000","country":"NG","learner_name":"Synthetic Learner","learner_age":9,"guardian":true,"guardian_consent":true,"privacy_accepted":true,"privacy_version":"onboarding-2026-12-14"}';
-  tutor_profile jsonb := '{"role":"tutor","contact_name":"Synthetic Tutor","phone":"+2348000000000","country":"NG","adult_applicant":true,"privacy_accepted":true,"privacy_version":"onboarding-2026-12-14"}';
-  manifest jsonb := '[{"slot":"cv","mime":"application/pdf","bytes":16,"document_type":"CV"},{"slot":"identity","mime":"image/png","bytes":16,"document_type":"Passport"},{"slot":"introduction","mime":"video/mp4","bytes":16,"document_type":"Introduction video"},{"slot":"certificate-1","mime":"application/pdf","bytes":16,"document_type":"TEFL"},{"slot":"certificate-2","mime":"application/pdf","bytes":16,"document_type":"IELTS"},{"slot":"certificate-3","mime":"application/pdf","bytes":16,"document_type":"Bachelor’s degree"}]';
+  profile jsonb := '{"role":"learner","contact_name":"Synthetic Parent","phone":"+2348000000000","country":"NG","learner_name":"Synthetic Learner","learner_age":9,"guardian":true,"guardian_consent":true,"privacy_accepted":true,"privacy_version":"onboarding-2026-12-16"}';
+  tutor_profile jsonb := '{"role":"tutor","contact_name":"Synthetic Tutor","phone":"+2348000000000","country":"NG","adult_applicant":true,"introduction_video_url":"https://youtu.be/synthetic-introduction","video_is_public":true,"privacy_accepted":true,"privacy_version":"onboarding-2026-12-16"}';
+  manifest jsonb := '[{"slot":"cv","mime":"application/pdf","bytes":16,"document_type":"CV"},{"slot":"identity","mime":"image/png","bytes":16,"document_type":"Passport"},{"slot":"certificate-1","mime":"application/pdf","bytes":16,"document_type":"TEFL"},{"slot":"certificate-2","mime":"application/pdf","bytes":16,"document_type":"IELTS"},{"slot":"certificate-3","mime":"application/pdf","bytes":16,"document_type":"Bachelor’s degree"}]';
 begin
   -- Synthetic Auth rows exist only within this transaction. No email or file API is called.
   insert into auth.users(id,email,email_confirmed_at,created_at,updated_at)
@@ -60,7 +61,8 @@ begin
     raise exception 'Applicant cleanup should be blocked';
   exception when insufficient_privilege then null; end;
   tutor_application := public.prepare_onboarding(tutor_profile,manifest);
-  if jsonb_array_length(tutor_application->'uploads') <> 6 then raise exception 'Tutor upload plan does not contain the six bounded slots'; end if;
+  if jsonb_array_length(tutor_application->'uploads') <> 5 then raise exception 'Tutor upload plan does not contain the five bounded slots'; end if;
+  if not exists(select 1 from public.onboarding_submissions a where a.id=(tutor_application->>'id')::uuid and a.profile->>'introduction_video_url'=tutor_profile->>'introduction_video_url' and a.profile->>'video_is_public'='true') then raise exception 'The video link or Public declaration was not saved'; end if;
   begin
     perform public.submit_onboarding((tutor_application->>'id')::uuid);
     raise exception 'Missing files were accepted';

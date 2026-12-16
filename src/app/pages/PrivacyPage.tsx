@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   const { t, language } = useLanguage();
   return <div className="tb-design"><Nav /><main className="tutor-main privacy-notice">
     <h1>{t('Privacy Policy')}</h1>
-    <p><strong>{t('Last updated:')}</strong> {new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date('2026-12-14T12:00:00Z'))}</p>
+    <p><strong>{t('Last updated:')}</strong> {new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date('2026-12-16T12:00:00Z'))}</p>
     <h2>{t('1. Information We Collect')}</h2>
     <p>{t('We collect your name, email address, and payment information when you register for courses on Tall Bridge Institute.')}</p>
     <h2>{t('2. How We Use Your Information')}</h2>
