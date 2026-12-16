@@ -65,8 +65,9 @@ disabled until hosting credentials are configured and the worker is deployed.
 The connected Vercel account lacked Tall Bridge team access, and the browser
 fallback reached a sign-in page. Use the account that owns the Tall Bridge team.
 
-1. Apply `20261216210142_tutor_application_notifications.sql` before releasing
-   the new frontend notice. Existing open forms remain supported.
+1. The notification migration `20261216211134_tutor_application_notifications.sql`
+   is applied. Its hosted synthetic queue check passed and rolled back all
+   fixtures. Existing open forms remain supported. Do not rerun that version.
 2. Set server-only `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BREVO_API_KEY`,
    `ONBOARDING_WEBHOOK_SECRET` and the existing `CRON_SECRET` in Vercel.
    The sender defaults to `support@tallbridgeinstitute.com`; optionally override
@@ -111,3 +112,15 @@ https://developers.google.com/youtube/player_parameters
 The recovered checks passed: 109 form/service, 103 local PostgreSQL, 27 email/handler,
 and 515 language checks (754 total), plus the production build. The extra
 PostgreSQL check exercises the hosted notification smoke script locally.
+
+## Applied database verification
+
+The notification migration was approved and applied on 16 December 2026.
+The hosted smoke check verified draft exclusion, server-only claims, verified
+email and manifest retrieval, leases, per-part progress, backoff and retention
+cascade. All synthetic rows were rolled back. Security, performance and health
+checks completed with no new findings. The existing leaked-password, payments
+RLS performance and pg_net placement warnings are outside this change.
+No real applicant information, email or physical file API was used in the smoke
+check. Dispatch remains disabled pending hosting credentials, deployment and
+setup; no notifications have been sent by this revision.

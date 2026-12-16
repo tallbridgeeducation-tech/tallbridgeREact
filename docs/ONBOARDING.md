@@ -146,8 +146,8 @@ heading was removed, as requested by the owner.
 
 1. Review the five files in `supabase/migrations/` against the intended Supabase
    project and apply missing migrations in order using the normal migration
-   process. The first four are applied; the fifth notification migration must be
-   applied before the new notice is released. The fourth,
+   process. All five migrations are now applied, including the notification
+   migration required by the new notice. The fourth,
    `20261216140647_tutor_public_video_links.sql`, accepts the new notice version
    and URL flow while allowing
    cached clients with the previous notice version to finish their video uploads.
@@ -155,7 +155,7 @@ heading was removed, as requested by the owner.
    New applications cannot request a video upload slot. Function privileges remain
    explicit and privileged implementations remain private.
    These migrations do not alter the payments table or auth configuration. Use an
-   authorised migration role, never an anonymous/browser credential. The first four
+   authorised migration role, never an anonymous/browser credential. All five
    versions match Supabase's applied history; do not rerun an applied version.
 2. Keep Supabase email confirmation enabled. Allow the site's production and
    approved preview `/signup` and `/dashboard` redirect URLs. The Confirm sign up
@@ -276,8 +276,8 @@ The contact email is saved separately from Storage in `onboarding_submissions.em
 and is now visible on the tutor receipt. The approved notification revision sends
 application details, verified email/Reply-To, attachments and 24-hour document links
 to the owner-selected recruitment inbox. Large applications use numbered parts.
-The first four migrations are applied; the fifth notification migration must be
-applied before releasing the new notice. Dispatch also needs hosting secrets and
+All five migrations are applied, including notification version
+`20261216211134`. Its hosted queue check passed with all fixtures rolled back. Dispatch also needs hosting secrets and
 its deployment setup. See [APPLICATION_EMAILS.md](APPLICATION_EMAILS.md).
 
 Supabase Auth SMTP was separately repaired: an authorised password-reset test
