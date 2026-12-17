@@ -1,7 +1,7 @@
 import { useLanguage } from '../i18n/LanguageProvider';
 import React from 'react';
 import { useTabs } from '../design/useTabs';
-import { Link } from 'react-router';
+import KidsProgrammes, { scrollToKidsSection } from './KidsProgrammes';
 import Nav from '../components/Nav';
 import Footer from '../components/Footer';
 
@@ -16,7 +16,7 @@ export default function KidsPage() {
         <p className={"kids-label"}>{t("Tall Bridge Kids")}</p>
         <h1 id={"kids-heading"}>{t("Big ideas.")}<br />{t("Braver English.")}</h1>
         <p className={"kids-lead"}>{t("Help your child find the words to tell a story, join a classroom discussion, or make a new friend. Explore one-to-one online English practice built around the way children learn.")}</p>
-        <Link className={"kids-button"} to={"/kids/tutors"}>{t("Book a session")}</Link>
+        <a className="kids-button" href="#kids-programmes" onClick={scrollToKidsSection}>{t("Book a session")}</a>
       </div>
       <figure className={"kids-figure"}>
         <img src={"/media/kids-lesson.webp"} width={"1100"} height={"618"} alt={t("A young learner and an adult tutor on a video call")} />
@@ -48,14 +48,7 @@ export default function KidsPage() {
         <div className={"skill-copy"}><h3>{t("School support")}</h3><p>{t("Build the English children can use in the classroom.")}</p><ul><li>{t("Follow instructions and ask for clarification")}</li><li>{t("Practise the language used in school subjects")}</li><li>{t("Explain an answer or prepare a short presentation")}</li></ul></div>
       </article>
     </section>
-    <section className={"kids-trial kids-width"} id={"trial"} aria-labelledby={"trial-heading"}>
-      <div>
-        <h2 id={"trial-heading"}>{t("Help your child use English with confidence")}</h2>
-        <p>{t("Meet the Kids tutors and choose who your child would like to try a 25-minute lesson with.")}</p>
-        <p className={"kids-preview"}>{t("Preview only. Availability and pricing are illustrative.")}</p>
-      </div>
-      <Link className={"kids-button"} to={"/kids/tutors"}>{t("Book a session")}</Link>
-    </section>
+    <KidsProgrammes />
   </main>
   <Footer />
   </div></div>;
