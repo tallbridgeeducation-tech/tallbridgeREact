@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from 'react';
 import { Link } from 'react-router';
-import { KIDS_PRICING, questions, steps, tracks } from './kidsProgrammesData';
+import { FOUNDING_OFFER_ACTIVE, FOUNDING_OFFER_END_DATE, KIDS_PRICING, questions, steps, tracks } from './kidsProgrammesData';
 import '../styles/kids-programmes.css';
 
 export function scrollToKidsSection(event: MouseEvent<HTMLAnchorElement>) {
@@ -12,6 +12,8 @@ export function scrollToKidsSection(event: MouseEvent<HTMLAnchorElement>) {
   target.focus({ preventScroll: true });
   target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 }
+
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
 const included = [
   'Free placement + written plan for your child',
@@ -37,6 +39,10 @@ export default function KidsProgrammes() {
       <p className="kids-label">{'Programmes'}</p>
       <h2 id="kids-programmes-title">{'Where is your child now?'}</h2>
       <p className="kids-programmes-intro">{'Pick the card that sounds like your child. Each programme ends with things they can actually do, and we guarantee it.'}</p>
+      {FOUNDING_OFFER_ACTIVE && <aside className="programme-founding">
+        <span>Founding families</span>
+        <p><strong>Founding family rate for our first 20 families,</strong> in return for sharing your child's before-and-after video. Ends {FOUNDING_OFFER_END_DATE} or when all 20 places are filled.</p>
+      </aside>}
       <div className="programme-options">
         <div role="group" aria-label={'Lessons per week'}>
           <span>{'Lessons per week'}</span>
@@ -49,7 +55,7 @@ export default function KidsProgrammes() {
           <span>{'Payment'}</span>
           <div className="programme-pills">
             <button type="button" aria-pressed={!full} onClick={() => setPayment('monthly')}>{'Monthly'}</button>
-            <button type="button" aria-pressed={full} onClick={() => setPayment('payInFull')}>{'Pay in full'} <small>{'Save 10%'}</small></button>
+            <button type="button" aria-pressed={full} onClick={() => setPayment('payInFull')}>{'Pay in full'} <small>{KIDS_PRICING.payInFullDiscountLabel}</small></button>
           </div>
         </div>
       </div>
@@ -58,10 +64,30 @@ export default function KidsProgrammes() {
           const plan = KIDS_PRICING.tracks[track.key];
           const price = plan.perWeek[frequency];
           return <article key={track.key} className={`programme-card programme-${track.key}`}>
-            <p className="programme-age">{track.age}</p>
-            <h3>{track.name}</h3>
-            <p><strong>{'Your child…'}</strong> {track.profile}</p>
-            <p className="programme-duration">{track.length}</p>
+            <div className="programme-band">
+              <p>{track.name}{track.key === 'speakUp' && ' · Most chosen'}</p>
+              <span>{track.age}</span>
+            </div>
+            <header className="programme-situation">
+              <p>Your child…</p>
+              <h3>{track.profile}</h3>
+            </header>
+            <ul className="programme-facts">
+              <li>{plan.weeks} weeks</li>
+              <li>{price.lessons} lessons</li>
+              <li>25-min 1-to-1</li>
+            </ul>
+            <div className="programme-price" aria-live="polite" aria-atomic="true">
+              <div className="programme-price-value">
+                <strong>{dollars.format((FOUNDING_OFFER_ACTIVE ? price.founding : price.normal)[payment])}</strong>
+                {!full && <span>/month</span>}
+                {FOUNDING_OFFER_ACTIVE && <s aria-label={`Standard price ${dollars.format(price.normal[payment])}`}>{dollars.format(price.normal[payment])}</s>}
+              </div>
+              <p>{full ? `one payment · ${price.lessons} lessons` : `for ${price.months} months${track.key === 'youngVoices' ? ' + club' : ''}`}
+                {FOUNDING_OFFER_ACTIVE && <> · <b>Founding family rate</b></>}
+              </p>
+            </div>
+            <a className="kids-button programme-book" href={placementHref(track.name, frequency)}>{placementLabel}</a>
             <h4>{`In ${plan.weeks} weeks, your child will be able to:`}</h4>
             <ol className="programme-outcomes">
               {track.outcomes.map((outcome, index) => {
@@ -75,24 +101,12 @@ export default function KidsProgrammes() {
             <p className="programme-guaranteed">✓ {frequency === 3
               ? 'All 5 outcomes guaranteed · Final showcase + before-and-after video'
               : 'First 3 outcomes guaranteed · Choose 3 a week for all 5 + showcase'}</p>
-            <div className="programme-price" aria-live="polite" aria-atomic="true">
-              <div key={`${frequency}-${payment}`} className="programme-price-value">
-                <strong>${price[payment]}</strong>{!full && <span>{'/month'}</span>}
-                <p>{full
-                  ? `one payment · ${price.lessons} lessons · ≈ $${(price.payInFull / price.lessons).toFixed(2)} per lesson`
-                  : `for ${price.months} months · ${price.lessons} lessons`}</p>
-                <p>{'Pay-as-you-go value'} <s>${price.paygValue}</s></p>
-              </div>
-            </div>
-            <a className="kids-button" href={placementHref(track.name, frequency)}>{placementLabel}</a>
-            <a className="programme-text-link" href="#kids-included" onClick={scrollToKidsSection}>{"See what's included"} ↓</a>
           </article>;
         })}
       </div>
-      <div className="programme-placement">
-        <p>{'Not sure which fits? A free 25-minute placement tells you, and you leave with a written plan for your child.'}</p>
-        <a className="kids-button" href={placementHref('a programme you recommend', frequency)}>{placementLabel}</a>
-      </div>
+      <p className="programme-placement">
+        Not sure which fits? <a className="programme-text-link" href={placementHref('a programme you recommend', frequency)}>Book a free 25-minute placement</a> and leave with a written plan for your child.
+      </p>
     </section>
 
     <section id="kids-included" tabIndex={-1} aria-labelledby="kids-included-title">
@@ -106,7 +120,7 @@ export default function KidsProgrammes() {
         </div>
         {[...included.map(feature => [feature, '✓', '—']),
           ["Who decides what's taught", "We follow your child's plan", 'You choose the topics'],
-          ['Price per 25-minute lesson', 'from $12', `$${KIDS_PRICING.paygPerLesson}`],
+          ['Price per 25-minute lesson', FOUNDING_OFFER_ACTIVE ? 'from $11' : 'from $12', dollars.format(KIDS_PRICING.paygPerLesson)],
         ].map(([feature, programme, payg]) => <div role="row" key={feature}>
           <strong role="rowheader">{feature}</strong>
           <span role="cell" aria-label={programme === '✓' ? 'Included' : undefined}>{programme}</span>
