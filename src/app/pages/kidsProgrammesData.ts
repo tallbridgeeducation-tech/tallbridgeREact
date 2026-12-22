@@ -1,25 +1,29 @@
+export const FOUNDING_OFFER_ACTIVE = true;
+export const FOUNDING_OFFER_END_DATE = '31 March';
+
 export const KIDS_PRICING = {
   paygPerLesson: 15,
+  payInFullDiscountLabel: FOUNDING_OFFER_ACTIVE ? "Save 5%" : "Save 10%",
   tracks: {
     firstWords: {
       weeks: 12,
       perWeek: {
-        3: { lessons: 36, monthly: 160, months: 3, payInFull: 432, paygValue: 540 },
-        2: { lessons: 24, monthly: 110, months: 3, payInFull: 297, paygValue: 360 }
+        3: { lessons: 36, months: 3, normal: { monthly: 160, payInFull: 432 }, founding: { monthly: 140, payInFull: 399 }, paygValue: 540 },
+        2: { lessons: 24, months: 3, normal: { monthly: 110, payInFull: 297 }, founding: { monthly: 100, payInFull: 285 }, paygValue: 360 }
       }
     },
     speakUp: {
       weeks: 12,
       perWeek: {
-        3: { lessons: 36, monthly: 160, months: 3, payInFull: 432, paygValue: 540 },
-        2: { lessons: 24, monthly: 110, months: 3, payInFull: 297, paygValue: 360 }
+        3: { lessons: 36, months: 3, normal: { monthly: 160, payInFull: 432 }, founding: { monthly: 140, payInFull: 399 }, paygValue: 540 },
+        2: { lessons: 24, months: 3, normal: { monthly: 110, payInFull: 297 }, founding: { monthly: 100, payInFull: 285 }, paygValue: 360 }
       }
     },
     youngVoices: {
       weeks: 24,
       perWeek: {
-        3: { lessons: 72, monthly: 165, months: 6, payInFull: 891, paygValue: 1080 },
-        2: { lessons: 48, monthly: 115, months: 6, payInFull: 621, paygValue: 720 }
+        3: { lessons: 72, months: 6, normal: { monthly: 165, payInFull: 891 }, founding: { monthly: 150, payInFull: 855 }, paygValue: 1080 },
+        2: { lessons: 48, months: 6, normal: { monthly: 115, payInFull: 621 }, founding: { monthly: 104, payInFull: 593 }, paygValue: 720 }
       }
     }
   }
@@ -29,9 +33,8 @@ export const tracks = [
   {
     "key": "firstWords",
     "name": "First Words",
-    "age": "Ages 5–8 · Beginner (Pre-A1)",
-    "profile": "knows only a few English words.",
-    "length": "12 weeks · 25-minute one-to-one lessons",
+    "age": "Ages 5–8",
+    "profile": "knows only a few English words",
     "outcomes": [
       "Say hello and introduce themselves and their family",
       "Follow simple classroom instructions",
@@ -43,9 +46,8 @@ export const tracks = [
   {
     "key": "speakUp",
     "name": "Speak Up",
-    "age": "Ages 7–12 · Elementary (A1)",
-    "profile": "understands some English but goes quiet when it's time to speak.",
-    "length": "12 weeks · 25-minute one-to-one lessons",
+    "age": "Ages 7–12",
+    "profile": "understands English but goes quiet when it's time to speak",
     "outcomes": [
       "Hold a 3-minute conversation about everyday life",
       "Ask questions (who, what, where, why) and check what they didn't understand",
@@ -57,9 +59,8 @@ export const tracks = [
   {
     "key": "youngVoices",
     "name": "Young Voices",
-    "age": "Ages 9–14 · Confident (A2)",
-    "profile": "chats comfortably and is ready to present and debate.",
-    "length": "24 weeks · one-to-one lessons + a small-group Speak & Debate Club every other week",
+    "age": "Ages 9–14",
+    "profile": "chats comfortably and is ready to present and debate",
     "outcomes": [
       "Give a 3-minute talk on a topic they choose",
       "Share an opinion and explain why",
@@ -90,6 +91,10 @@ export const steps = [
 ] as const;
 
 export const questions = [
+  ...(FOUNDING_OFFER_ACTIVE ? [[
+    "What is the founding family rate?",
+    `Our first 20 families pay a lower rate for their child's first programme. In return, you agree to let us share your child's before-and-after video and a short review from you. Your place is confirmed once your first payment is made. The rate ends on ${FOUNDING_OFFER_END_DATE} or when all 20 places are filled, whichever comes first. Your child's next programme is at the normal price.`
+  ]] : []),
   [
     "How do I know which programme is right?",
     "Book the free placement. The tutor will recommend a programme and show you the outcomes for your child."
@@ -104,7 +109,7 @@ export const questions = [
   ],
   [
     "Can I pay monthly?",
-    "Yes. Pay monthly, or pay in full and save 10%."
+    `Yes. Pay monthly, or pay in full and ${KIDS_PRICING.payInFullDiscountLabel.toLowerCase()}.`
   ],
   [
     "Can I cancel?",
